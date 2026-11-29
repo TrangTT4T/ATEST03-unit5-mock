@@ -1,5 +1,5 @@
 {
-  "_comment": "Reference catalogue (the test oracle), recorded from standard_user. id = ?id= on the product page.",
+  "_comment": "Reference catalogue (the test oracle), recorded from standard-user. id = ?id= on the product page.",
   "currency": "USD",
   "tax_rate": "0.08",
   "products": [

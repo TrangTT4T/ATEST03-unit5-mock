@@ -1,11 +1,14 @@
 """Rules about the code itself, checked on every run: they stop the slow decay of a framework."""
 
 import ast
+import os
 from pathlib import Path
 
 import pytest
+from dotenv import dotenv_values
 
-from swaglabs.config import PUBLIC_DEMO_PASSWORD
+from swaglabs.config import ENV_FILE, PASSWORD_ENV
+from swaglabs.personas import Persona
 
 ROOT = Path(__file__).resolve().parents[2]
 PAGES = sorted((ROOT / "swaglabs" / "pages").glob("*.py"))
@@ -159,10 +162,33 @@ def test_no_fixed_sleeps() -> None:
     assert offenders == [], "wait for a state (expect / eventually), not for time: " + ", ".join(offenders)
 
 
-def test_no_password_in_feature_files_or_docs() -> None:
-    texts = [*(ROOT / "features").rglob("*.feature"), *(ROOT / "docs").rglob("*.md")]
-    leaks = [p.name for p in texts if PUBLIC_DEMO_PASSWORD in p.read_text(encoding="utf-8")]
-    assert leaks == [], "feature files say (valid); docs say 'the password shown on the login page'"
+def _account_values() -> list[str]:
+    """The demo usernames and password this machine has (.env or the environment)."""
+    values = {**dotenv_values(ENV_FILE), **os.environ}
+    names = [persona.username_variable for persona in Persona] + [PASSWORD_ENV]
+    return [str(values[name]) for name in names if values.get(name)]
+
+
+def _committed_texts() -> list[Path]:
+    folders = ("features", "docs", "swaglabs", "tests", "docker", ".github")
+    files = [p for folder in folders for p in (ROOT / folder).rglob("*") if p.is_file()]
+    files += [p for p in ROOT.iterdir() if p.is_file() and p.suffix in {".md", ".toml", ".txt", ".example"}]
+    return [p for p in files if "__pycache__" not in p.parts and p.suffix not in {".pyc", ".png"}]
+
+
+def test_no_account_in_any_committed_file() -> None:
+    """Usernames and password live in .env (git-ignored) or CI secrets: never in the repository.
+
+    Feature files say ``(valid)`` and ``(locked-out-user)``; docs say "the accounts on the login page".
+    Checked with the values of this machine, so it guards wherever the accounts are configured.
+    """
+    values = _account_values()
+    leaks = [
+        f"{p.relative_to(ROOT)}"
+        for p in _committed_texts()
+        if any(value in p.read_text(encoding="utf-8", errors="ignore") for value in values)
+    ]
+    assert leaks == [], f"a demo account appears in: {leaks}"
 
 
 # Skip / xfail hygiene (Playwright's anti-patterns: a skip without a reason; a skip where a known

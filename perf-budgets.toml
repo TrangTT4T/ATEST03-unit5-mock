@@ -5,7 +5,7 @@
 # also splits each measurement into network-busy time and client (JavaScript/render) time, which
 # tells us WHERE a slow interaction spends its time.
 #
-# Budgets are set from the standard_user baseline (p95 < 1 s on CI runners) with headroom for a
+# Budgets are set from the standard-user baseline (p95 < 1 s on CI runners) with headroom for a
 # shared runner; tighten them as the baseline proves stable, never loosen them to pass a run.
 
 [budgets]

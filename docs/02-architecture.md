@@ -33,7 +33,7 @@ files or docs.
    exists, risk tag matches the registry, exactly one of smoke/regression, areas known). A broken
    rule stops the run before any browser starts.
 2. **Persona rules.** `findings` deselects `@persona-independent` scenarios unless the persona is
-   `standard_user`, and marks every scenario whose areas match a finding for this persona as
+   `standard-user`, and marks every scenario whose areas match a finding for this persona as
    `xfail(strict=True, raises=AssertionError)` plus `known_defect(<id>)`.
 3. **Set-up.** pytest-playwright gives a **fresh browser context** per test (own cookies, own
    localStorage); `browser.shop` attaches the network monitor and the performance recorder.
@@ -68,7 +68,7 @@ the register is updated; a timeout or a bug in our own code is still a failure.
 
 ### ADR-4 Arrange through state, act through the UI
 *Context:* logging in through the form in every scenario costs time and couples unrelated
-scenarios to the login page (and to performance_glitch_user's 5-second login). *Decision:*
+scenarios to the login page (and to performance-glitch-user's 5-second login). *Decision:*
 scenarios that are not about logging in set the session cookie; cart scenarios seed
 `localStorage`. The behaviour under test is always driven through the UI. *Guard:* the contract
 scenario *The quick-login shortcut creates the same session as the login form*.

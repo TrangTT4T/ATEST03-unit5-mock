@@ -1,8 +1,8 @@
 # Local, reproducible runs of the suite in the test-runner image.
 #
 #   docker compose -f docker/compose.yaml build
-#   docker compose -f docker/compose.yaml run --rm tests                      # standard_user
-#   SWAGLABS_PERSONA=problem_user docker compose -f docker/compose.yaml run --rm tests
+#   docker compose -f docker/compose.yaml run --rm tests                      # standard-user
+#   SWAGLABS_PERSONA=problem-user docker compose -f docker/compose.yaml run --rm tests
 #   docker compose -f docker/compose.yaml run --rm tests -n 4 --browser firefox
 #   docker compose -f docker/compose.yaml run --rm unit                       # offline checks
 #
@@ -21,8 +21,11 @@ x-runner: &runner
     - /tmp:exec,size=1g # browser profiles, downloads, Playwright's temp files
   volumes:
     - ../reports:/work/reports
+  env_file:             # the demo accounts (SWAG_*), never baked into the image
+    - path: ../.env
+      required: false
   environment:
-    SWAGLABS_PERSONA: ${SWAGLABS_PERSONA:-standard_user}
+    SWAGLABS_PERSONA: ${SWAGLABS_PERSONA:-standard-user}
     SWAGLABS_UI_TIMEOUT_MS: ${SWAGLABS_UI_TIMEOUT_MS:-10000}
 
 services:

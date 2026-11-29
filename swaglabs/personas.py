@@ -1,4 +1,7 @@
-"""The demo accounts ("personas") of Swag Labs.
+"""The demo accounts ("personas") of Swag Labs, by the name the suite uses for them.
+
+The real usernames and the password are not in the repository: they come from the environment
+(``.env`` locally, repository secrets in CI), see ``swaglabs.config``.
 
 Each persona is the same shop with different built-in behaviour, which makes them a ready-made
 fault-injection matrix: the suite runs once per persona (``--persona``) and the findings register
@@ -11,12 +14,20 @@ from enum import StrEnum
 
 
 class Persona(StrEnum):
-    STANDARD = "standard_user"
-    LOCKED_OUT = "locked_out_user"
-    PROBLEM = "problem_user"
-    PERFORMANCE_GLITCH = "performance_glitch_user"
-    ERROR = "error_user"
-    VISUAL = "visual_user"
+    STANDARD = "standard-user"
+    LOCKED_OUT = "locked-out-user"
+    PROBLEM = "problem-user"
+    PERFORMANCE_GLITCH = "performance-glitch-user"
+    ERROR = "error-user"
+    VISUAL = "visual-user"
+
+    @property
+    def username_variable(self) -> str:
+        """The environment variable (.env) that holds this account's username, e.g. SWAG_PROBLEM_USERNAME.
+
+        The same names as in the other course repositories, so one .env serves them all.
+        """
+        return "SWAG_USERNAME" if self is Persona.STANDARD else f"SWAG_{self.name}_USERNAME"
 
     @property
     def can_log_in(self) -> bool:

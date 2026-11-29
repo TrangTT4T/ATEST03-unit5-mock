@@ -64,6 +64,9 @@ def shop(
     Fresh context = fresh cookies and localStorage: no test sees another test's session or cart,
     which is what makes ``-n auto`` safe.
     """
+    missing = settings.missing_variables()
+    if missing:  # say what to set instead of failing every scenario on an empty login
+        pytest.skip(f"no Swag Labs accounts: set {', '.join(missing)} in .env (see .env.example)")
     page.set_default_timeout(settings.ui_timeout_ms)
     monitor = BrowserMonitor()
     monitor.attach(page.context)

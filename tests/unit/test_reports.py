@@ -193,7 +193,7 @@ class TestEvidence:
         assert slug("///") == "unnamed"
 
     def test_redact_longest_first_and_ignores_empty(self) -> None:
-        assert redact("pw=secret_sauce s=secret", ["secret", "secret_sauce", ""]) == "pw=*** s=***"
+        assert redact("pw=demo-pass s=secret", ["secret", "demo-pass", ""]) == "pw=*** s=***"
 
     def test_json_formatter_masks_secrets(self) -> None:
         record = logging.LogRecord("swaglabs", logging.INFO, __file__, 1, "typed %s", ("hunter2",), None)

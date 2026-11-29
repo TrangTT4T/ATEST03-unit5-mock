@@ -9,3 +9,6 @@ venv
 reports
 test-results
 docker
+# Local credentials (the Swag Labs demo accounts) never enter an image: pass them as -e at run time.
+.env
+.env.*

@@ -25,7 +25,7 @@ on:
       persona:
         description: "Persona (all + target all = the standard 8 runs; otherwise every selected persona x every selected target)"
         type: choice
-        options: [all, standard_user, problem_user, performance_glitch_user, error_user, visual_user]
+        options: [all, standard-user, problem-user, performance-glitch-user, error-user, visual-user]
         default: all
       target:
         description: Browser or emulated device
@@ -94,9 +94,9 @@ jobs:
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
-          personas = ["standard_user", "problem_user", "performance_glitch_user", "error_user", "visual_user"]
+          personas = ["standard-user", "problem-user", "performance-glitch-user", "error-user", "visual-user"]
           targets = {"chromium": ("chromium", ""), "firefox": ("firefox", ""), "webkit": ("webkit", ""), "Pixel 7": ("chromium", "Pixel 7")}
-          standard = [(p, "chromium") for p in personas] + [("standard_user", t) for t in ("firefox", "webkit", "Pixel 7")]
+          standard = [(p, "chromium") for p in personas] + [("standard-user", t) for t in ("firefox", "webkit", "Pixel 7")]
           persona, target = os.environ["PERSONA"], os.environ["TARGET"]
           if persona == "all" and target == "all":
               runs = standard
@@ -123,6 +123,14 @@ jobs:
       BROWSER: ${{ matrix.browser }}
       DEVICE: ${{ matrix.device }}
       SUITE: ${{ inputs.suite || (github.event_name == 'pull_request' && 'smoke' || 'all') }}
+      # The demo accounts: repository secrets, passed into the container at run time only.
+      SWAG_USERNAME: ${{ secrets.SWAG_USERNAME }}
+      SWAG_LOCKED_OUT_USERNAME: ${{ secrets.SWAG_LOCKED_OUT_USERNAME }}
+      SWAG_PROBLEM_USERNAME: ${{ secrets.SWAG_PROBLEM_USERNAME }}
+      SWAG_PERFORMANCE_GLITCH_USERNAME: ${{ secrets.SWAG_PERFORMANCE_GLITCH_USERNAME }}
+      SWAG_ERROR_USERNAME: ${{ secrets.SWAG_ERROR_USERNAME }}
+      SWAG_VISUAL_USERNAME: ${{ secrets.SWAG_VISUAL_USERNAME }}
+      SWAG_PASSWORD: ${{ secrets.SWAG_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
       - name: Build the test-runner image
@@ -136,6 +144,8 @@ jobs:
           docker run --rm --init --ipc=host --read-only --tmpfs /tmp:exec \
             -v "$PWD/reports:/work/reports" \
             -e SWAGLABS_PERSONA="$PERSONA" \
+            -e SWAG_USERNAME -e SWAG_LOCKED_OUT_USERNAME -e SWAG_PROBLEM_USERNAME \
+            -e SWAG_PERFORMANCE_GLITCH_USERNAME -e SWAG_ERROR_USERNAME -e SWAG_VISUAL_USERNAME -e SWAG_PASSWORD \
             -e GITHUB_SHA -e GITHUB_REF_NAME -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_WORKFLOW \
             "$IMAGE" "${args[@]}"
       - name: Check the evidence is complete and unchanged

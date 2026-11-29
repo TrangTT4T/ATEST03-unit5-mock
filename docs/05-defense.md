@@ -28,7 +28,7 @@ reviewers, OIDC instead of long-lived keys, and a self-hosted runner in a privat
   at most 20 min. No retries: a retry would hide the flakiness instead of removing it.
 - **Isolation.** Fresh browser context per test; arrange through state (cookie, localStorage),
   so no scenario depends on another or on order — which is what makes `-n 4` safe.
-- **Deterministic oracles.** Sorting is checked by name order (visual_user's random prices
+- **Deterministic oracles.** Sorting is checked by name order (visual-user's random prices
   cannot flip it); the slider by an invariant and a history, not one snapshot; lazy loading by
   tile-number continuity.
 - **Strict register.** A known defect is an expected *AssertionError*. A timeout, a crash or a
@@ -62,7 +62,7 @@ Selenium/Playwright grid) is the next step — the container image moves unchang
 
 | Item | Cost driver | Decision |
 |---|---|---|
-| CI minutes | 8 jobs × ~1.5 min per push + nightly | `concurrency` cancels superseded runs; pull requests run `@smoke` only (standard_user 7 s instead of 31 s of tests, glitch 26 s instead of ~100 s); the full suite runs on `main`, nightly and on demand |
+| CI minutes | 8 jobs × ~1.5 min per push + nightly | `concurrency` cancels superseded runs; pull requests run `@smoke` only (standard-user 7 s instead of 31 s of tests, glitch 26 s instead of ~100 s); the full suite runs on `main`, nightly and on demand |
 | Image build | 35 s of each job | the next lever: build once, push to a registry, pull by digest in the matrix |
 | Storage | reports with traces ≈ a few MB per job | 14-day retention; 30 days for the release view |
 | People | flaky tests and unclear failures | the reliability rules above are the biggest saving |
@@ -89,9 +89,9 @@ tags into gates and reports. Below the step layer it *is* plain Playwright.
 **How do you know a passing run means something?** The plugin tests prove the gates work
 (a fixed defect turns the run red, an unexpected exception is not hidden, uncovered requirements
 fail the build); the personas prove the scenarios can fail — 13 registered defects are caught by
-the same scenarios that pass for `standard_user`.
+the same scenarios that pass for `standard-user`.
 
-**Why is sorting checked by names and not by prices?** Because visual_user shows random prices;
+**Why is sorting checked by names and not by prices?** Because visual-user shows random prices;
 the order of names is deterministic and is what the sort actually changes.
 
 **Why strict xfail and not skip?** A skip hides the defect and never notices the fix. A strict
@@ -100,7 +100,7 @@ xfail reports KNOWN DEFECT in the matrix and goes red when the defect disappears
 `@manual` scenario, with its reason. An architecture test rejects a skip or xfail without a
 reason, and an xfail that is not strict.
 
-**Where is the bottleneck of performance_glitch_user?** In the browser: ~5.1 s with the network
+**Where is the bottleneck of performance-glitch-user?** In the browser: ~5.1 s with the network
 idle > 90 % of the time and no request at all during sorting; other interactions are normal.
 
 **What happens when Swag Labs changes?** The nightly run fails; the evidence shows whether it is

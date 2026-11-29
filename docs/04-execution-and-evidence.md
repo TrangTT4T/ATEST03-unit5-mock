@@ -4,7 +4,7 @@
 
 | Where | Command | Isolation |
 |---|---|---|
-| Laptop | `pytest -n 4 --persona problem_user` | fresh browser context per test |
+| Laptop | `pytest -n 4 --persona problem-user` | fresh browser context per test |
 | Container (local) | `docker compose -f docker/compose.yaml run --rm tests` | + fresh container per run, read-only root, non-root user |
 | CI | `.github/workflows/mock-project.yml` | + fresh virtual machine per matrix job |
 
@@ -71,10 +71,12 @@ run's. In CI every job starts from an empty folder anyway; the reset makes local
 | `artifacts/<test>/trace.zip` | Playwright trace (DOM, network, actions) of failed tests | time-travel debugging (`playwright show-trace`) |
 | `manifest.json` | SHA-256 and size of every file above | `python -m swaglabs.evidence reports` proves nothing was changed or lost |
 
-**Secrets.** The password comes from `SWAGLABS_PASSWORD` (or the public demo value), is
-`repr=False` in `Settings`, is replaced by `***` in every log line and in saved page HTML, and
-never appears in feature files (they say `(valid)`). A unit test fails if it appears in docs or
-features.
+**Secrets.** The demo accounts come from the environment only: `.env` locally (git-ignored,
+`.env.example` lists the names), repository secrets in CI, passed into the container at run time
+(`-e`, never baked into the image: `.dockerignore` keeps `.env` out). The password is
+`repr=False` in `Settings` and replaced by `***` in every log line and in saved page HTML;
+feature files say `(valid)` for it and `(locked-out-user)` for a username. A unit test fails if a
+username or the password of this machine appears in any committed file.
 
 ## Performance evidence
 
@@ -96,7 +98,7 @@ browser's own start/end time of every request (`request.timing`). The union of t
 inside the window is *network-busy time*; the rest is *client time* (JavaScript, rendering,
 deliberate delays). The slowest sample of each action is labelled *client*, *network* or *mixed*.
 
-**Result for `performance_glitch_user` (Chromium, 4 workers):**
+**Result for `performance-glitch-user` (Chromium, 4 workers):**
 
 | Action | p50 ms | p95 ms | Budget | Network busy (typical) | Requests | Bound by |
 |---|---:|---:|---:|---:|---:|---|
@@ -108,7 +110,7 @@ deliberate delays). The slowest sample of each action is labelled *client*, *net
 **Bottleneck analysis.** Login and sorting take ~5.1 s while the network is idle for more than
 90 % of the time, and sorting sends **no request at all**: the delay is in the browser's
 JavaScript, not on a server. Every other interaction of the same persona is as fast as for
-`standard_user` — the slowness is specific to two actions, so the fix belongs in their client
+`standard-user` — the slowness is specific to two actions, so the fix belongs in their client
 code. An independent check (a request timeline recorded during one login) showed the first
 request 5.05 s after the click — the same conclusion from a different instrument.
 

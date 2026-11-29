@@ -52,7 +52,7 @@ the page with itself; registering a defect you cannot reproduce.
 **Quiz.**
 1. Two risks score 12 each: wrong price shown (L4 × I3) and slow login (L3 × I4). Same score —
    are they handled the same way?
-2. What makes `visual_user`'s random prices a testability problem, and what is the answer?
+2. What makes `visual-user`'s random prices a testability problem, and what is the answer?
 3. Name one item you put out of scope and the reason you would give a product owner.
 
 <details><summary>Answers</summary>
@@ -240,13 +240,13 @@ parallel requests twice; trusting an instrument you never checked; load-testing 
 **Quiz.**
 1. Four requests of 100 ms run in parallel during a 500 ms interaction. Network-busy? Verdict?
 2. Why did the first monitor say "network-bound" with zero requests?
-3. Write the bottleneck statement for `performance_glitch_user`.
+3. Write the bottleneck statement for `performance-glitch-user`.
 
 <details><summary>Answers</summary>
 
 1. 100 ms (union, not sum) → 20 % of 500 ms → **client**-bound.
 2. Two instrument bugs: unfinished requests from before the window were counted as busy until "now", and request times were stamped when Python *received* the events, which arrive late while page JavaScript spins. Fixed with `window_activity` and the browser's own `request.timing`.
-3. Login and sorting take ~5.1 s (p95 5.3/5.1 s vs budgets 2.5/2 s); the network is idle > 90 % of that time and sorting sends no request, so the delay is client-side JavaScript in those two actions; other interactions match standard_user. Fix the client code; re-measure with the same scenarios.
+3. Login and sorting take ~5.1 s (p95 5.3/5.1 s vs budgets 2.5/2 s); the network is idle > 90 % of that time and sorting sends no request, so the delay is client-side JavaScript in those two actions; other interactions match standard-user. Fix the client code; re-measure with the same scenarios.
 </details>
 
 **Show it:** `reports/perf.md` of the glitch job, `swaglabs/perf.py`, `tests/unit/test_reports.py::TestPerf`.
@@ -281,7 +281,7 @@ trade-offs; "we would use AWS" without saying what it adds.
 
 Answer in 5–8 lines each, naming evidence.
 
-1. **The nightly run is red.** `problem_user-chromium` reports `XPASS(strict)` on *Every product
+1. **The nightly run is red.** `problem-user-chromium` reports `XPASS(strict)` on *Every product
    can be added from the catalogue*. Walk through your next 30 minutes.
 2. **A new persona** `accessibility_user` appears on the login page. What changes, file by file?
 3. **The tax rate changes to 10 %.** What fails, and what do you change?
@@ -291,10 +291,10 @@ Answer in 5–8 lines each, naming evidence.
 
 <details><summary>Guidance</summary>
 
-1. Open the job's evidence: was the scenario run as problem_user (run.json)? Re-run locally as problem_user to confirm. If the defect is gone: confirm all six products add correctly; update `findings.toml` (remove problem_user from SL-04, or close SL-04) and `docs/03-findings.md`; check whether error_user still shows it. If it is not gone: the test lost its teeth (e.g. it no longer adds all products) — fix the test. Either way the strict register did its job.
+1. Open the job's evidence: was the scenario run as problem-user (run.json)? Re-run locally as problem-user to confirm. If the defect is gone: confirm all six products add correctly; update `findings.toml` (remove problem-user from SL-04, or close SL-04) and `docs/03-findings.md`; check whether error-user still shows it. If it is not gone: the test lost its teeth (e.g. it no longer adds all products) — fix the test. Either way the strict register did its job.
 2. `Persona` enum value; CI matrix line; exploration charter; findings entries for what it breaks (new areas if needed, with scenarios that use them — the coverage gate enforces this); docs. No scenario text changes.
-3. *The overview adds 8 % tax…* fails for standard_user (FAIL, not KNOWN DEFECT). If the change is intended: update `tax_rate` in `catalogue.json` and the requirement title; the oracle recomputes everything. If not: it is a defect — register it.
-4. The project already does the first step: pull requests run `-m smoke` on the 8 targets, `main`/nightly/manual runs the full suite (`SUITE` in `mock-project.yml`). Next levers, in order: build the image once and pull it by digest (35 s per job today); on PRs run `standard_user` on Chromium plus the scenarios of changed features, and the persona matrix nightly. Measure first: the slowest job (performance_glitch_user, ~140 s) sets the pipeline's wall time. High-risk requirements stay covered on every change.
+3. *The overview adds 8 % tax…* fails for standard-user (FAIL, not KNOWN DEFECT). If the change is intended: update `tax_rate` in `catalogue.json` and the requirement title; the oracle recomputes everything. If not: it is a defect — register it.
+4. The project already does the first step: pull requests run `-m smoke` on the 8 targets, `main`/nightly/manual runs the full suite (`SUITE` in `mock-project.yml`). Next levers, in order: build the image once and pull it by digest (35 s per job today); on PRs run `standard-user` on Chromium plus the scenarios of changed features, and the persona matrix nightly. Measure first: the slowest job (performance-glitch-user, ~140 s) sets the pipeline's wall time. High-risk requirements stay covered on every change.
 5. A sleep only makes the race rarer and the suite slower. The robust test asserts the invariant (dot names the shown product, read in one call) and uses a recorded history for "was shown after my choice". Show the two scenarios and their history-based assertions.
 </details>
 
@@ -329,7 +329,7 @@ Without GitHub, produce items 4–6 locally:
 ruff check . && ruff format --check . && mypy
 pytest tests/unit --cov
 pytest --collect-only -q --fail-on-uncovered
-for p in standard_user problem_user error_user visual_user performance_glitch_user; do
+for p in standard-user problem-user error-user visual-user performance-glitch-user; do
   pytest tests/test_scenarios.py -n 4 --persona "$p" && cp -r reports "reports-$p-chromium"
 done
 python -m swaglabs.matrix reports-*/traceability.json > quality-matrix.md

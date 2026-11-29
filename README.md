@@ -23,11 +23,18 @@ Requires **Python 3.12**: the version in `.python-version` (PyCharm, VS Code, py
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 playwright install --with-deps chromium
+cp .env.example .env                         # fill in the demo accounts shown on www.saucedemo.com
 ```
 
+The demo accounts (usernames and password) are never in the repository: they live in `.env`
+(git ignores it; the same variable names as in the other course repositories) or, in CI, in the
+repository secrets `SWAG_USERNAME`, `SWAG_LOCKED_OUT_USERNAME`, `SWAG_PROBLEM_USERNAME`,
+`SWAG_PERFORMANCE_GLITCH_USERNAME`, `SWAG_ERROR_USERNAME`, `SWAG_VISUAL_USERNAME`, `SWAG_PASSWORD`.
+Without them the browser scenarios are skipped with the names to set; `tests/unit` needs none.
+
 ```bash
-pytest -n 4                                  # every scenario as standard_user, Chromium
-pytest -n 4 --persona problem_user           # the same scenarios as a faulty persona
+pytest -n 4                                  # every scenario as standard-user, Chromium
+pytest -n 4 --persona problem-user           # the same scenarios as a faulty persona
 pytest -n 4 -m smoke --browser firefox       # smoke scenarios on Firefox
 pytest -n 4 --device "Pixel 7"               # phone emulation
 pytest tests/unit --cov                      # framework tests only (no browser)
@@ -39,7 +46,7 @@ In the container (no local Python or browsers needed):
 ```bash
 docker compose -f docker/compose.yaml build
 docker compose -f docker/compose.yaml run --rm tests
-SWAGLABS_PERSONA=error_user docker compose -f docker/compose.yaml run --rm tests
+SWAGLABS_PERSONA=error-user docker compose -f docker/compose.yaml run --rm tests
 ```
 
 Results are in `reports/`: `traceability.md`, `perf.md`, `run.json`, JSON logs, failure
@@ -50,10 +57,10 @@ evidence and Playwright traces, all fingerprinted in `manifest.json`
 
 | Option | Environment variable | Default |
 |---|---|---|
-| `--persona` | `SWAGLABS_PERSONA` | `standard_user` |
+| `--persona` | `SWAGLABS_PERSONA` | `standard-user` |
 | `--ui-timeout` (ms) | `SWAGLABS_UI_TIMEOUT_MS` | `10000` |
 | `--base-url` | `SWAGLABS_BASE_URL` | `https://www.saucedemo.com` |
-| — | `SWAGLABS_PASSWORD` | the public demo password shown on the login page |
+| — | `SWAG_USERNAME`, `SWAG_<PERSONA>_USERNAME`, `SWAG_PASSWORD` (or `.env`) | none: the demo accounts shown on the login page |
 | `--browser`, `--device`, `--headed`, `--tracing` … | — | pytest-playwright's options |
 
 ## Layout
@@ -100,7 +107,7 @@ The CI pipeline is `.github/workflows/mock-project.yml`.
 | Option | Values |
 | --- | --- |
 | suite | all, smoke |
-| persona | all, standard_user, problem_user, performance_glitch_user, error_user, visual_user |
+| persona | all, standard-user, problem-user, performance-glitch-user, error-user, visual-user |
 | target | all, chromium, firefox, webkit, Pixel 7 |
 | run_e2e | off = quality gates only |
 
@@ -113,7 +120,7 @@ One repository per unit:
 
 | Unit | Days | Topic | Repository |
 | --- | --- | --- | --- |
-| 1 | 1–4 | BDD automation design and framework practices (behave + Selenium) | [ATEST03-unit1](https://github.com/TrangTT4T/ATEST03-unit1) |
+| 1 | 1–4 | BDD automation design and framework practices (behave + Selenium) | [ATEST03-unit1](https://github.com/TrangTT4T/ATEST03-unit1) (Shopify), [unit1-lab](https://github.com/TrangTT4T/unit1-lab) (Swag Labs) |
 | 2 | 5–8 | Playwright end-to-end automation (pytest + Playwright) | [ATEST03-unit2](https://github.com/TrangTT4T/ATEST03-unit2) |
 | 3 | 9–12 | Mobile (Appium) and asynchronous systems | [ATEST03-unit3](https://github.com/TrangTT4T/ATEST03-unit3) |
 | 4 | 13–18 | Containers, AWS cloud execution, performance (JMeter), CI/CD | [ATEST03-unit4](https://github.com/TrangTT4T/ATEST03-unit4) |

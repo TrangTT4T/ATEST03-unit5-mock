@@ -46,7 +46,7 @@ sorting = "sorting works"
 
 [SL-01]
 title = "Sorting is broken"
-personas = ["problem_user"]
+personas = ["problem-user"]
 area = "sorting"
 requirement = "REQ-1"
 severity = "major"
@@ -116,33 +116,33 @@ def traceability(pytester: pytest.Pytester) -> dict[str, str]:
 
 
 def test_a_finding_becomes_a_strict_xfail_for_its_persona(project: pytest.Pytester) -> None:
-    result = project.runpytest("--persona", "problem_user")
+    result = project.runpytest("--persona", "problem-user")
     result.assert_outcomes(xfailed=1, skipped=1, deselected=1)
     assert traceability(project) == {"REQ-1": "KNOWN DEFECT", "REQ-2": "MANUAL"}
     reports = project.path / "reports"
     assert {"run.json", "manifest.json", "perf.md", "traceability.md"} <= {p.name for p in reports.iterdir()}
     run = json.loads((reports / "run.json").read_text(encoding="utf-8"))
     assert run["outcomes"] == {"known-defect": 1, "skipped": 1}
-    assert run["settings"]["persona"] == "problem_user"
+    assert run["settings"]["persona"] == "problem-user"
     assert "SL-01" in json.loads((reports / "traceability.json").read_text(encoding="utf-8"))["known_defects"]
 
 
 def test_other_personas_see_the_failure_as_a_failure(project: pytest.Pytester) -> None:
-    result = project.runpytest("--persona", "standard_user")
+    result = project.runpytest("--persona", "standard-user")
     result.assert_outcomes(failed=1, passed=1, skipped=1)
     assert traceability(project)["REQ-1"] == "FAIL"
 
 
 def test_a_fixed_defect_turns_the_run_red(project: pytest.Pytester) -> None:
     write_steps(project, "pass")
-    result = project.runpytest("--persona", "problem_user")
+    result = project.runpytest("--persona", "problem-user")
     result.assert_outcomes(failed=1, skipped=1, deselected=1)
     result.stdout.fnmatch_lines(["*XPASS(strict)*SL-01*"])
 
 
 def test_a_different_kind_of_failure_is_never_hidden(project: pytest.Pytester) -> None:
     write_steps(project, "raise RuntimeError('our own bug')")
-    result = project.runpytest("--persona", "problem_user")
+    result = project.runpytest("--persona", "problem-user")
     result.assert_outcomes(failed=1, skipped=1, deselected=1)
 
 
@@ -178,7 +178,7 @@ def test_reports_hold_exactly_one_run(project: pytest.Pytester) -> None:
     (stale / "step.png").write_bytes(b"old")
     (project.path / "reports" / "log-gw7.jsonl").write_text("{}", encoding="utf-8")
 
-    project.runpytest("--persona", "problem_user")
+    project.runpytest("--persona", "problem-user")
 
     manifest = json.loads((project.path / "reports" / "manifest.json").read_text(encoding="utf-8"))
     assert not stale.exists()

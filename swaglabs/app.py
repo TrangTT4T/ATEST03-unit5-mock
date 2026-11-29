@@ -159,7 +159,7 @@ class SwagLabs:
         form sets exactly this cookie, so the shortcut stays honest if the shop changes.
         """
         self.page.context.add_cookies(
-            [{"name": SESSION_COOKIE, "value": self.settings.persona.value, "url": self.settings.base_url}]
+            [{"name": SESSION_COOKIE, "value": self.settings.username(), "url": self.settings.base_url}]
         )
         return self.inventory().open()
 

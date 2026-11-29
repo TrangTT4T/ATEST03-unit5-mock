@@ -20,14 +20,14 @@ Feature: Logging in
     And the username and password fields are marked invalid
 
     Examples:
-      | username        | password     | error                                                                     |
-      | locked_out_user | (valid)      | Epic sadface: Sorry, this user has been locked out.                       |
-      | standard_user   | wrong-secret | Epic sadface: Username and password do not match any user in this service |
-      | (empty)         | (valid)      | Epic sadface: Username is required                                        |
-      | standard_user   | (empty)      | Epic sadface: Password is required                                        |
+      | username          | password     | error                                                                     |
+      | (locked-out-user) | (valid)      | Epic sadface: Sorry, this user has been locked out.                       |
+      | (standard-user)   | wrong-secret | Epic sadface: Username and password do not match any user in this service |
+      | (empty)           | (valid)      | Epic sadface: Username is required                                        |
+      | (standard-user)   | (empty)      | Epic sadface: Password is required                                        |
 
   @regression @risk-high @REQ-SL-02 @persona-independent
   Scenario: Closing the error message clears it
-    When I log in with username "standard_user" and password "(empty)"
+    When I log in with username "(standard-user)" and password "(empty)"
     And I close the login error
     Then no login error is shown

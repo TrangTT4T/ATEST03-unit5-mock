@@ -79,16 +79,16 @@ Login ─► Products (6 cards, sort menu) ─► Product page
 
 | Username | What the site says about it | What we will find |
 |---|---|---|
-| `standard_user` | works | (almost) everything works |
-| `locked_out_user` | cannot log in | a clear error message |
-| `problem_user` | "has problems" | images, sorting, buttons, product links, form fields |
-| `performance_glitch_user` | "is slow" | two specific actions take ~5 s |
-| `error_user` | "throws errors" | JavaScript alerts, broken buttons, broken checkout |
-| `visual_user` | "looks wrong" | random prices (!), a wrong image, layout shifts |
+| `standard-user` | works | (almost) everything works |
+| `locked-out-user` | cannot log in | a clear error message |
+| `problem-user` | "has problems" | images, sorting, buttons, product links, form fields |
+| `performance-glitch-user` | "is slow" | two specific actions take ~5 s |
+| `error-user` | "throws errors" | JavaScript alerts, broken buttons, broken checkout |
+| `visual-user` | "looks wrong" | random prices (!), a wrong image, layout shifts |
 
 **Key insight (write it in your notes):** the same shop with six behaviours means one test suite
 can be run six times, and the differences *are* the findings. A scenario that passes for
-`standard_user` and fails for `problem_user` is proven to be able to fail. That is how we will
+`standard-user` and fails for `problem-user` is proven to be able to fail. That is how we will
 show, on Day 22, that our tests have teeth.
 
 ### 2.3 Exploratory charters
@@ -106,11 +106,11 @@ Suggested charters (one per persona, 8 minutes each):
 
 | # | Charter |
 |---|---|
-| C1 | Explore the **whole purchase** as `standard_user` with DevTools open, to learn the pages, the data the app stores, and the expected values (prices, tax). |
-| C2 | Explore **catalogue and cart** as `problem_user`, adding and removing **every** product, to discover which buttons, links and images misbehave. |
-| C3 | Explore **sorting and checkout** as `error_user`, to discover errors and where the journey breaks. |
-| C4 | Explore **prices and images** as `visual_user`, comparing the card, the product page, the cart and the overview. |
-| C5 | Explore **timing** as `performance_glitch_user` with the DevTools Network panel, to find which actions are slow and whether the network is involved. |
+| C1 | Explore the **whole purchase** as `standard-user` with DevTools open, to learn the pages, the data the app stores, and the expected values (prices, tax). |
+| C2 | Explore **catalogue and cart** as `problem-user`, adding and removing **every** product, to discover which buttons, links and images misbehave. |
+| C3 | Explore **sorting and checkout** as `error-user`, to discover errors and where the journey breaks. |
+| C4 | Explore **prices and images** as `visual-user`, comparing the card, the product page, the cart and the overview. |
+| C5 | Explore **timing** as `performance-glitch-user` with the DevTools Network panel, to find which actions are slow and whether the network is involved. |
 
 ### 2.4 What to look at in DevTools (testability evidence)
 
@@ -120,7 +120,7 @@ Suggested charters (one per persona, 8 minutes each):
 | Application → Cookies | after login | one cookie `session-username` = the persona name: the whole session |
 | Application → Local Storage | after adding to cart | `cart-contents` = `[4,0]`: the cart is a list of product ids |
 | Network | while logging in / sorting | no API calls: the catalogue is built into the app; errors are reported to a third-party tracker (`*.backtrace.io`) |
-| Console | as `error_user` | JavaScript errors when buttons are clicked |
+| Console | as `error-user` | JavaScript errors when buttons are clicked |
 
 These five facts decide half of the architecture (section 4). Write them down with screenshots.
 
@@ -128,19 +128,19 @@ These five facts decide half of the architecture (section 4). Write them down wi
 
 | Persona | Observation | Reproducible? |
 |---|---|---|
-| problem_user | all card images are the same dog picture | yes |
-| problem_user | sorting does nothing | yes |
-| problem_user, error_user | *Add to cart* does nothing for Bolt T-Shirt, Fleece Jacket, Test.allTheThings() T-Shirt | yes — but **only** for those three: a test that adds only the backpack never sees it |
-| problem_user, error_user | *Remove* on the catalogue does nothing (on the cart page it works) | yes |
-| problem_user | clicking the Backpack card opens the Fleece Jacket (`?id=5` instead of 4) | yes |
-| problem_user | typing a last name changes the **first** name field | yes |
-| error_user | sorting shows `alert("Sorting is broken! …")` | yes |
-| error_user | Last Name stays empty; *Finish* does nothing | yes |
-| visual_user | catalogue prices are **random on every load**; cart charges the real price | yes |
-| visual_user | the Backpack card shows the wrong picture | yes |
-| performance_glitch_user | login ~5 s, sorting ~5 s, everything else normal | yes |
+| problem-user | all card images are the same dog picture | yes |
+| problem-user | sorting does nothing | yes |
+| problem-user, error-user | *Add to cart* does nothing for Bolt T-Shirt, Fleece Jacket, Test.allTheThings() T-Shirt | yes — but **only** for those three: a test that adds only the backpack never sees it |
+| problem-user, error-user | *Remove* on the catalogue does nothing (on the cart page it works) | yes |
+| problem-user | clicking the Backpack card opens the Fleece Jacket (`?id=5` instead of 4) | yes |
+| problem-user | typing a last name changes the **first** name field | yes |
+| error-user | sorting shows `alert("Sorting is broken! …")` | yes |
+| error-user | Last Name stays empty; *Finish* does nothing | yes |
+| visual-user | catalogue prices are **random on every load**; cart charges the real price | yes |
+| visual-user | the Backpack card shows the wrong picture | yes |
+| performance-glitch-user | login ~5 s, sorting ~5 s, everything else normal | yes |
 | all | after *Reset App State* the cards still say *Remove* until a reload | yes |
-| standard_user | once, after logout, *Back* showed the products page again | **no** — 12 targeted retries never reproduced it |
+| standard-user | once, after logout, *Back* showed the products page again | **no** — 12 targeted retries never reproduced it |
 
 > 🔴 **Reproducibility rule.** A finding goes into the register only with steps that reproduce
 > it on demand. The last row was *seen* once and never again in 12 controlled attempts (form
@@ -231,7 +231,7 @@ sorting = "Choosing a sort order re-orders the catalogue without errors"
 
 [SL-04]
 title = "Add to cart does nothing for three of the six products"
-personas = ["problem_user", "error_user"]
+personas = ["problem-user", "error-user"]
 area = "add-any-product"
 requirement = "REQ-SL-07"
 severity = "critical"
@@ -257,7 +257,7 @@ and what will we do about it?* Each row ends in a decision.
 | **Control** — can we put the system into a state quickly? | Session = one cookie; cart = `localStorage["cart-contents"]` | Arrange through state, act through the UI (ADR-4). Log in by setting the cookie; seed the cart in storage. Guarded by a **contract scenario** that proves the login form sets exactly that cookie. |
 | **Observation** — can we see what happened? | Only the browser: DOM, storage, network, console | A browser monitor that records requests, console errors and dialogs; evidence on every failed step (Day 20). |
 | **Oracles** — how do we know the right answer? | No API with the truth | A **recorded reference catalogue** (`swaglabs/data/catalogue.json`) and computed expectations: sort orders, 8 % tax with `Decimal` rounding (ADR-5). |
-| **Determinism** | `visual_user` prices are random; the slider rotates by itself; lazy tiles load when visible | Assert deterministic properties: the *order of names* after sorting, the slider's *invariant* and *history*, tile *numbering*. Never a single racy snapshot. |
+| **Determinism** | `visual-user` prices are random; the slider rotates by itself; lazy tiles load when visible | Assert deterministic properties: the *order of names* after sorting, the slider's *invariant* and *history*, tile *numbering*. Never a single racy snapshot. |
 | **Locators** | stable `data-test` on nearly everything | Page objects use `data-test`; ARIA roles where they carry meaning (`role=button[name='Open Menu']`, the spinner's `role=status`). |
 | **Isolation** | Third-party error tracker, Google Fonts | Network allow-list: only the shop and its fonts (Day 20). |
 | **Variability** | six personas, three browser engines, phones | Persona as a **run dimension** (ADR-2): one persona per run, the CI matrix runs them in parallel. |
@@ -272,11 +272,11 @@ Scenario Outline: Every product can be added
   ...
   Examples:
     | persona                 |
-    | standard_user           |
-    | problem_user            |   # expected to fail - how do we say that here?
+    | standard-user           |
+    | problem-user            |   # expected to fail - how do we say that here?
 ```
 
-Option B — `pytest --persona problem_user` runs the **whole** suite as one persona, and the
+Option B — `pytest --persona problem-user` runs the **whole** suite as one persona, and the
 findings register decides what is expected to fail.
 
 | | A: outline | B: run dimension |
@@ -306,13 +306,13 @@ keeps both information and attention.
 | Dimension | Values | Where |
 |---|---|---|
 | Persona | 5 runnable personas | CI matrix, Chromium |
-| Browser engine | Chromium, Firefox, WebKit | CI matrix, `standard_user` |
+| Browser engine | Chromium, Firefox, WebKit | CI matrix, `standard-user` |
 | Device | Pixel 7 emulation; phone-sized touch context for `@phone` scenarios | CI matrix + every run |
 | Test level | unit/plugin tests (no browser) → BDD scenarios → merged quality matrix | every push |
 
 Why not every persona on every browser (5 × 3 = 15 jobs)? The personas inject **application**
 faults, which do not depend on the browser engine. Browser coverage matters for the behaviour
-that *should* work — that is `standard_user`. 8 jobs give the same information as 15 at about
+that *should* work — that is `standard-user`. 8 jobs give the same information as 15 at about
 half the cost. (A panel question on Day 22.)
 
 ---
@@ -330,7 +330,7 @@ Write a one-page strategy (ours: `docs/01-strategy.md`). Required sections:
 7. How each learning outcome is met
 
 **Exit criteria example (release view):** no FAIL in any run; every high-risk requirement PASS
-for `standard_user` on all three browsers; every KNOWN DEFECT has an owner and a decision.
+for `standard-user` on all three browsers; every KNOWN DEFECT has an owner and a decision.
 
 ---
 
@@ -367,7 +367,7 @@ for `standard_user` on all three browsers; every KNOWN DEFECT has an owner and a
 2. A defect that does not reproduce makes its scenario flaky (sometimes XPASS → red, sometimes XFAIL), and flaky red teaches people to ignore red. It also cannot be fixed or verified by a developer without steps. Keep a regression guard instead.
 3. A behaviour of the product ("every product can be added"). Tests are renamed, split and merged; the behaviour they depend on stays. The framework joins persona × area at collection time.
 4. The defect is gone (fixed, or the site changed) — or the test no longer exercises the behaviour. The run goes red on purpose: investigate, then update `findings.toml` (remove the persona or the finding) and the findings report.
-5. Personas inject application faults that do not depend on the browser engine. Browser coverage is needed for behaviour that should work (standard_user). 8 jobs give the same information as 15 at about half the cost.
+5. Personas inject application faults that do not depend on the browser engine. Browser coverage is needed for behaviour that should work (standard-user). 8 jobs give the same information as 15 at about half the cost.
 6. The session is one cookie (`session-username`) and the cart is `localStorage["cart-contents"]`. A contract scenario proves the login form sets exactly that cookie, so the shortcut cannot silently drift from reality.
 </details>
 

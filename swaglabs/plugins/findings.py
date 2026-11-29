@@ -3,7 +3,7 @@
 * A scenario whose @area-* tags match a finding for the persona under test becomes a STRICT
   expected failure that only an AssertionError satisfies (see findings.toml for the semantics).
 * @persona-independent scenarios (they log in with their own explicit users) run in the
-  standard_user job only; other jobs deselect them, so the matrix is not padded with repeats.
+  standard-user job only; other jobs deselect them, so the matrix is not padded with repeats.
 """
 
 from __future__ import annotations

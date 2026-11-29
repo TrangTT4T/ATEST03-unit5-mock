@@ -87,7 +87,7 @@ assert summary == OrderSummary(Money("39.98"), Money("3.20"), Money("43.18"))
 
 ### 2.2 The reference catalogue (the oracle)
 
-`swaglabs/data/catalogue.json` holds the six products recorded from `standard_user`: id, name,
+`swaglabs/data/catalogue.json` holds the six products recorded from `standard-user`: id, name,
 price and the stable start of the image file name (the rest is a build hash that changes on
 every deployment of the site — matching the whole name would break on their next release):
 
@@ -139,7 +139,7 @@ What to notice:
 | `read_cards` uses **one** `evaluate_all` | Six cards × three reads = 18 round trips → 1. And a single snapshot cannot "tear" if the page re-renders between reads |
 | `wait_until_loaded` | `open()` returns only when the page is usable; every page defines its own proof |
 | Returns `Card` with `Money` | Steps compare business values, never scraped strings |
-| `expect_in_cart` after `add` | The click is not the result; the button turning into *Remove* is. For problem_user's three broken products, this is where the test fails — with an `AssertionError` |
+| `expect_in_cart` after `add` | The click is not the result; the button turning into *Remove* is. For problem-user's three broken products, this is where the test fails — with an `AssertionError` |
 
 ### 2.4 A single-page-app trap
 
@@ -163,7 +163,7 @@ def fill_verified(self, field: Locator, value: str) -> None:
 ```
 
 Typing is synchronous in the browser: if the value is not in the field within 2 s it will never
-be. For problem_user (Last Name text jumps into First Name) and error_user (Last Name stays
+be. For problem-user (Last Name text jumps into First Name) and error-user (Last Name stays
 empty) the failure now says **which field** lost the text, instead of a puzzling "Error: Last
 Name is required" two steps later.
 
@@ -207,14 +207,14 @@ Feature: Shopping cart
 | `@risk-high/medium/low` | risk band | exactly 1, equal to the highest band of its requirements |
 | `@smoke` / `@regression` | suite | exactly 1 |
 | `@area-<name>` | behaviours the scenario depends on | each must be declared in `findings.toml [areas]` |
-| `@persona-independent` | logs in with its own explicit users | runs only in the `standard_user` job |
+| `@persona-independent` | logs in with its own explicit users | runs only in the `standard-user` job |
 | `@phone` | phone-sized touch context | becomes a `browser_context_args` marker |
 | `@manual` | not automated (documented) | needs only a requirement |
 
 ### 3.3 Area tags on **Examples** — precision matters
 
 The checkout validation outline has four rows. Two of them type into Last Name, two do not.
-problem_user and error_user break Last Name, so only those two rows may be expected to fail:
+problem-user and error-user break Last Name, so only those two rows may be expected to fail:
 
 ```gherkin
   @regression @risk-high @REQ-SL-09
@@ -244,8 +244,8 @@ pytest-bdd 9 turns Examples tags into marks on each generated test, so the expec
 attached to exactly the rows it belongs to.
 
 > 🔴 **War story: how SL-14 was found.** The first version had *Last Name left empty* in the
-> untagged block. The run as error_user failed that row — not with a timeout, with a different
-> assertion: the page had moved on to the **overview**. error_user's checkout accepts an empty
+> untagged block. The run as error-user failed that row — not with a timeout, with a different
+> assertion: the page had moved on to the **overview**. error-user's checkout accepts an empty
 > Last Name! That is a new defect (SL-14, `@area-last-name-required`), found by the suite, not
 > by exploration. A strict register forces this: an unexplained failure is investigated, never
 > waved through as "probably the known one".
@@ -320,8 +320,8 @@ def seed_cart(self, products: Iterable[Product]) -> None:
 | Benefit | Example |
 |---|---|
 | Speed | no login form in 40 scenarios |
-| Independence | the checkout scenarios do not depend on *Add to cart*, which problem_user breaks |
-| Honest timing | performance_glitch_user's 5-second login does not slow every scenario |
+| Independence | the checkout scenarios do not depend on *Add to cart*, which problem-user breaks |
+| Honest timing | performance-glitch-user's 5-second login does not slow every scenario |
 
 **The guard** — shortcuts rot when the product changes. One scenario logs in through the form
 and checks it set exactly the cookie the shortcut sets:
@@ -439,13 +439,13 @@ sandbox (pytester) — two scenarios, one finding — and asserts the outcomes:
 ```python
 def test_a_fixed_defect_turns_the_run_red(project):
     write_steps(project, "pass")
-    result = project.runpytest("--persona", "problem_user")
+    result = project.runpytest("--persona", "problem-user")
     result.assert_outcomes(failed=1, skipped=1, deselected=1)
     result.stdout.fnmatch_lines(["*XPASS(strict)*SL-01*"])
 
 def test_a_different_kind_of_failure_is_never_hidden(project):
     write_steps(project, "raise RuntimeError('our own bug')")
-    result = project.runpytest("--persona", "problem_user")
+    result = project.runpytest("--persona", "problem-user")
     result.assert_outcomes(failed=1, skipped=1, deselected=1)
 ```
 
@@ -459,11 +459,11 @@ gate is 90 %).
 ## 6. 🔴 Run it for every persona
 
 ```bash
-pytest tests/test_scenarios.py -n 4                                  # standard_user
-pytest tests/test_scenarios.py -n 4 --persona problem_user -rx       # -rx lists the expected failures
-pytest tests/test_scenarios.py -n 4 --persona error_user -rx
-pytest tests/test_scenarios.py -n 4 --persona visual_user -rx
-pytest tests/test_scenarios.py -n 4 --persona performance_glitch_user -rx
+pytest tests/test_scenarios.py -n 4                                  # standard-user
+pytest tests/test_scenarios.py -n 4 --persona problem-user -rx       # -rx lists the expected failures
+pytest tests/test_scenarios.py -n 4 --persona error-user -rx
+pytest tests/test_scenarios.py -n 4 --persona visual-user -rx
+pytest tests/test_scenarios.py -n 4 --persona performance-glitch-user -rx
 pytest tests/test_scenarios.py -n 4 --device "Pixel 7"
 ```
 
@@ -471,14 +471,14 @@ Expected results (Chromium, 2026-11-24):
 
 | Run | Passed | Known defects (xfail) | Deselected | Skipped (manual) | Wall time |
 |---|---:|---:|---:|---:|---:|
-| standard_user | 44 | 1 (SL-12) | 0 | 1 | ~31 s |
-| problem_user | 21 | 16 | 8 | 1 | ~55 s |
-| error_user | 23 | 14 | 8 | 1 | ~54 s |
-| visual_user | 32 | 5 | 8 | 1 | ~30 s |
-| performance_glitch_user | 34 | 3 | 8 | 1 | ~100–110 s |
-| standard_user, Pixel 7 | 44 | 1 | 0 | 1 | ~34 s |
+| standard-user | 44 | 1 (SL-12) | 0 | 1 | ~31 s |
+| problem-user | 21 | 16 | 8 | 1 | ~55 s |
+| error-user | 23 | 14 | 8 | 1 | ~54 s |
+| visual-user | 32 | 5 | 8 | 1 | ~30 s |
+| performance-glitch-user | 34 | 3 | 8 | 1 | ~100–110 s |
+| standard-user, Pixel 7 | 44 | 1 | 0 | 1 | ~34 s |
 
-Read `reports/traceability.md` after each run. For problem_user you should see REQ-SL-04, 05,
+Read `reports/traceability.md` after each run. For problem-user you should see REQ-SL-04, 05,
 06, 07, 09, 10, 11, 12, 14 as **KNOWN DEFECT** — and nothing as FAIL.
 
 ---

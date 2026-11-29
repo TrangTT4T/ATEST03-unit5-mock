@@ -49,7 +49,7 @@ def test_feature_files_follow_the_tag_rules(register: Register) -> None:
     assert problems == []
 
 
-def test_standard_user_is_only_hit_by_findings_that_hit_everyone(register: Register) -> None:
+def test_the_standard_persona_is_only_hit_by_findings_that_hit_everyone(register: Register) -> None:
     for finding in register.findings:
         if Persona.STANDARD in finding.personas:
             assert finding.personas == frozenset(Persona.runnable()), finding.id

@@ -13,9 +13,9 @@ Swag Labs is a small shop: log in → browse six products → cart → three-ste
 built for testing practice, which gives it two properties that shape this strategy:
 
 1. **Personas with built-in faults.** Six demo accounts share one password (printed on the login
-   page). `standard_user` behaves; the others inject faults — `problem_user` (broken images,
-   sorting, buttons, form fields), `error_user` (JavaScript errors), `visual_user` (wrong prices
-   and images), `performance_glitch_user` (5-second delays), `locked_out_user` (cannot log in).
+   page). `standard-user` behaves; the others inject faults — `problem-user` (broken images,
+   sorting, buttons, form fields), `error-user` (JavaScript errors), `visual-user` (wrong prices
+   and images), `performance-glitch-user` (5-second delays), `locked-out-user` (cannot log in).
    We treat them as a **fault-injection matrix**: the same suite runs once per persona, and a
    register (`findings.toml`) states which scenarios each persona must break.
 2. **We do not own it.** No server access, no logs, no database, no load testing. Everything we
@@ -76,7 +76,7 @@ equal the highest band of its requirements (enforced at collection time).
 | Locators | Almost every element has a stable `data-test` attribute | Page objects use `data-test` first; roles where they add meaning (menu buttons, spinner `role=status`) |
 | State | Session = one cookie (`session-username`); cart = `localStorage["cart-contents"]` | Fast, honest set-up: log in by cookie, seed the cart in storage — guarded by a contract scenario |
 | Oracles | No API to ask for truth | A recorded reference catalogue (`swaglabs/data/catalogue.json`) and a computed order summary |
-| Determinism | visual_user prices are random; the slider rotates by itself; lazy tiles load when on screen | Assert on deterministic properties (name order, history, invariants), never on one racy snapshot |
+| Determinism | visual-user prices are random; the slider rotates by itself; lazy tiles load when on screen | Assert on deterministic properties (name order, history, invariants), never on one racy snapshot |
 | Observability | Only the browser | Network listener, console errors, dialogs, client-side timings, screenshots, traces |
 | Third parties | Error reports go to an external tracker; fonts from Google | Allow-list network policy: the shop and its fonts only |
 
@@ -91,7 +91,7 @@ equal the highest band of its requirements (enforced at collection time).
 ## 4. Approach
 
 **Cross-platform.** One suite, many targets: personas × browsers × device emulation. The CI
-matrix runs all five usable personas on Chromium, `standard_user` on Firefox and WebKit, and a
+matrix runs all five usable personas on Chromium, `standard-user` on Firefox and WebKit, and a
 Pixel 7 emulation; every scenario also runs in a phone-sized touch context when tagged `@phone`.
 
 **Levels.** Unit and plugin tests (no browser) guard the framework itself; BDD scenarios in a
@@ -99,7 +99,7 @@ real browser test the product; the CI matrix and the merged quality matrix give 
 
 **Selection.** `@smoke` = 9 critical scenarios for every change; `@regression` = everything;
 `@persona-independent` scenarios (they log in with their own explicit users) run only in the
-`standard_user` job.
+`standard-user` job.
 
 **Known defects.** A defect is registered once in `findings.toml`, linked to a requirement and
 an area. Scenarios with that area become **strict** expected failures for the affected personas.
@@ -110,7 +110,7 @@ register is updated — the register cannot silently rot.
 coverage gate (every requirement and every finding has a scenario) are green.
 
 **Exit criteria (release view).** In the merged quality matrix: no FAIL in any run; every high-risk
-requirement PASS for `standard_user` on all three browsers; every KNOWN DEFECT has an owner and a
+requirement PASS for `standard-user` on all three browsers; every KNOWN DEFECT has an owner and a
 decision (fix or accept) — see the quality matrix artifact of the CI run.
 
 ## 5. How the learning outcomes are met (no AWS)

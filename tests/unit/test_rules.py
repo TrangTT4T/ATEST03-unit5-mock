@@ -65,7 +65,7 @@ sorting = "sorting works"
 
 [SL-01]
 title = "t"
-personas = ["problem_user"]
+personas = ["problem-user"]
 area = "sorting"
 requirement = "REQ-A"
 severity = "major"
@@ -82,8 +82,8 @@ def test_findings_loader_accepts_a_valid_register(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ('personas = ["problem_user"]', 'personas = ["locked_out_user"]', "non-runnable persona"),
-        ('personas = ["problem_user"]', "personas = []", "non-empty personas"),
+        ('personas = ["problem-user"]', 'personas = ["locked-out-user"]', "non-runnable persona"),
+        ('personas = ["problem-user"]', "personas = []", "non-empty personas"),
         ('area = "sorting"', 'area = "nope"', "not declared"),
         ('requirement = "REQ-A"', 'requirement = "REQ-Z"', "not in requirements.toml"),
         ('severity = "major"', 'severity = "huge"', "severity must be"),
@@ -100,6 +100,6 @@ def test_findings_loader_refuses_broken_entries(tmp_path: Path, old: str, new: s
 
 def test_personas() -> None:
     assert Persona.LOCKED_OUT not in Persona.runnable()
-    assert Persona.parse("visual_user") is Persona.VISUAL
+    assert Persona.parse("visual-user") is Persona.VISUAL
     with pytest.raises(ValueError, match="unknown persona"):
         Persona.parse("admin")

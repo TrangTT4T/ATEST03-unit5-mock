@@ -24,7 +24,7 @@ markers = [
     "smoke: fast critical checks, run on every change",
     "regression: the full suite",
     "manual: not automated - documented gap",
-    "persona-independent: the result does not depend on --persona; runs in the standard_user job only",
+    "persona-independent: the result does not depend on --persona; runs in the standard-user job only",
     "known_defect(id): expected to fail because of a registered finding (findings.toml)",
     "risk-high: risk score 15-25",
     "risk-medium: risk score 8-14",

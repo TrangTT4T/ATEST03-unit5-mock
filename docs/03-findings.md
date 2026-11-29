@@ -12,19 +12,19 @@ tagged `@area-<name>` is a **strict expected failure** when the suite runs as an
 
 | Id | Title | Personas | Requirement | Severity |
 |---|---|---|---|---|
-| SL-01 | Every catalogue card shows the same wrong image | problem_user | REQ-SL-04 | minor |
-| SL-02 | Sorting does nothing | problem_user | REQ-SL-05 | major |
-| SL-03 | Sorting opens an alert and does nothing | error_user | REQ-SL-05 | major |
-| SL-04 | Add to cart does nothing for three products | problem_user, error_user | REQ-SL-07 | critical |
-| SL-05 | Remove on the catalogue page does nothing | problem_user, error_user | REQ-SL-07 | major |
-| SL-06 | A card opens a different product's page | problem_user | REQ-SL-06 | major |
-| SL-07 | Text typed into Last Name is lost | problem_user, error_user | REQ-SL-09 | critical |
-| SL-08 | Finish does not complete the order | error_user | REQ-SL-11 | critical |
-| SL-09 | Catalogue prices are random | visual_user | REQ-SL-04 | critical |
-| SL-10 | The Backpack card shows the wrong image | visual_user | REQ-SL-04 | minor |
-| SL-11 | Login and sorting take about 5 s | performance_glitch_user | REQ-SL-14 | major |
+| SL-01 | Every catalogue card shows the same wrong image | problem-user | REQ-SL-04 | minor |
+| SL-02 | Sorting does nothing | problem-user | REQ-SL-05 | major |
+| SL-03 | Sorting opens an alert and does nothing | error-user | REQ-SL-05 | major |
+| SL-04 | Add to cart does nothing for three products | problem-user, error-user | REQ-SL-07 | critical |
+| SL-05 | Remove on the catalogue page does nothing | problem-user, error-user | REQ-SL-07 | major |
+| SL-06 | A card opens a different product's page | problem-user | REQ-SL-06 | major |
+| SL-07 | Text typed into Last Name is lost | problem-user, error-user | REQ-SL-09 | critical |
+| SL-08 | Finish does not complete the order | error-user | REQ-SL-11 | critical |
+| SL-09 | Catalogue prices are random | visual-user | REQ-SL-04 | critical |
+| SL-10 | The Backpack card shows the wrong image | visual-user | REQ-SL-04 | minor |
+| SL-11 | Login and sorting take about 5 s | performance-glitch-user | REQ-SL-14 | major |
 | SL-12 | Reset App State leaves Remove buttons | all personas | REQ-SL-12 | minor |
-| SL-14 | Checkout accepts an empty Last Name | error_user | REQ-SL-09 | major |
+| SL-14 | Checkout accepts an empty Last Name | error-user | REQ-SL-09 | major |
 
 SL-13 was retired before it was registered — see [Retired observations](#retired-observations).
 
@@ -32,8 +32,8 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-01 Every catalogue card shows the same wrong image
 
-- **Persona:** problem_user · **Area:** `catalogue-images` · **Severity:** minor
-- **Steps:** log in as problem_user; look at the products page.
+- **Persona:** problem-user · **Area:** `catalogue-images` · **Severity:** minor
+- **Steps:** log in as problem-user; look at the products page.
 - **Expected:** each card shows its product's photo (e.g. the backpack shows `sauce-backpack-…jpg`).
 - **Actual:** all six cards show the same placeholder picture (`sl-404-…jpg`, a dog).
 - **Detected by:** *Every card shows the product's own picture* (compares each `<img src>` with
@@ -41,7 +41,7 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-02 Sorting does nothing: the order never changes
 
-- **Persona:** problem_user · **Area:** `sorting` · **Severity:** major
+- **Persona:** problem-user · **Area:** `sorting` · **Severity:** major
 - **Steps:** log in; choose *Price (low to high)* in the sort menu.
 - **Expected:** Sauce Labs Onesie ($7.99) first, Fleece Jacket ($49.99) last.
 - **Actual:** the list stays in A-to-Z order for every option; no error is shown.
@@ -50,7 +50,7 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-03 Sorting opens an alert 'Sorting is broken!' and the order does not change
 
-- **Persona:** error_user · **Area:** `sorting` · **Severity:** major
+- **Persona:** error-user · **Area:** `sorting` · **Severity:** major
 - **Steps:** log in; choose any sort option.
 - **Expected:** the list is re-ordered, no dialog.
 - **Actual:** a JavaScript `alert("Sorting is broken! This error has been reported to Backtrace.")`
@@ -61,7 +61,7 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-04 Add to cart does nothing for three of the six products
 
-- **Personas:** problem_user, error_user · **Area:** `add-any-product` · **Severity:** critical
+- **Personas:** problem-user, error-user · **Area:** `add-any-product` · **Severity:** critical
 - **Steps:** log in; click *Add to cart* on every product.
 - **Expected:** six products in the cart, badge 6.
 - **Actual:** Bolt T-Shirt, Fleece Jacket and Test.allTheThings() T-Shirt stay on *Add to cart*;
@@ -71,7 +71,7 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-05 Remove on the catalogue page does nothing
 
-- **Personas:** problem_user, error_user · **Area:** `remove-from-catalogue` · **Severity:** major
+- **Personas:** problem-user, error-user · **Area:** `remove-from-catalogue` · **Severity:** major
 - **Steps:** have Backpack and Bike Light in the cart; click *Remove* on the Backpack card.
 - **Expected:** the button returns to *Add to cart*, badge 1.
 - **Actual:** nothing changes. *Remove on the cart page* still works (that scenario passes for
@@ -80,7 +80,7 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-06 A catalogue card opens the page of a different product (id + 1)
 
-- **Persona:** problem_user · **Area:** `product-links` · **Severity:** major
+- **Persona:** problem-user · **Area:** `product-links` · **Severity:** major
 - **Steps:** click the name on the *Sauce Labs Backpack* card (product id 4).
 - **Expected:** `inventory-item.html?id=4` showing the backpack.
 - **Actual:** `?id=5` (Fleece Jacket). The Fleece Jacket card (id 5) opens `?id=6`, which shows
@@ -89,11 +89,11 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-07 Text typed into Last Name is lost (moved into First Name, or dropped)
 
-- **Personas:** problem_user, error_user · **Area:** `last-name-entry` · **Severity:** critical
+- **Personas:** problem-user, error-user · **Area:** `last-name-entry` · **Severity:** critical
 - **Steps:** on *Checkout: Your Information* type `Ada`, `Lovelace`, `10115`.
 - **Expected:** each field keeps its text.
-- **Actual:** problem_user — typing in Last Name overwrites First Name (it ends up `Lovelace`,
-  Last Name stays empty); error_user — Last Name stays empty. The checkout cannot be completed
+- **Actual:** problem-user — typing in Last Name overwrites First Name (it ends up `Lovelace`,
+  Last Name stays empty); error-user — Last Name stays empty. The checkout cannot be completed
   with a valid name, so every purchase scenario is blocked for these personas.
 - **Detected by:** `fill_verified` in the page object checks each field right after typing,
   so the failure points at the field instead of at a confusing error two steps later.
@@ -102,17 +102,17 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-08 Finish does not complete the order
 
-- **Persona:** error_user · **Area:** `finish-order` · **Severity:** critical
+- **Persona:** error-user · **Area:** `finish-order` · **Severity:** critical
 - **Steps:** complete step one, click *Finish* on the overview.
 - **Expected:** *Thank you for your order!*, cart emptied.
-- **Actual:** the page stays on the overview. (Today SL-07 already stops error_user one page
+- **Actual:** the page stays on the overview. (Today SL-07 already stops error-user one page
   earlier; the area tag keeps this finding detectable on its own once SL-07 is fixed.)
 - **Detected by:** *Finishing the order confirms it and empties the cart*.
 
 ### SL-09 Catalogue prices are random on every load and disagree with the product page and cart
 
-- **Persona:** visual_user · **Area:** `catalogue-prices` · **Severity:** critical
-- **Steps:** log in as visual_user twice; compare the card prices.
+- **Persona:** visual-user · **Area:** `catalogue-prices` · **Severity:** critical
+- **Steps:** log in as visual-user twice; compare the card prices.
 - **Expected:** the reference prices ($29.99 for the backpack …), the same on every page.
 - **Actual:** different random prices on every load (e.g. backpack $39.50, then $19.40), while
   the product page, the cart and the overview charge the real price. A shopper is shown one
@@ -124,14 +124,14 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-10 The Backpack card shows the wrong image
 
-- **Persona:** visual_user · **Area:** `catalogue-images` · **Severity:** minor
-- **Steps:** log in as visual_user; look at the Backpack card.
+- **Persona:** visual-user · **Area:** `catalogue-images` · **Severity:** minor
+- **Steps:** log in as visual-user; look at the Backpack card.
 - **Expected:** the backpack photo. **Actual:** the placeholder picture.
 - **Detected by:** *Every card shows the product's own picture*.
 
 ### SL-11 Login and sorting each take about 5 seconds
 
-- **Persona:** performance_glitch_user · **Area:** `response-time` · **Severity:** major
+- **Persona:** performance-glitch-user · **Area:** `response-time` · **Severity:** major
 - **Steps:** log in; sort by price.
 - **Expected:** within the budgets in `perf-budgets.toml` (login 2.5 s, sort 2 s).
 - **Actual:** ~5.1 s each, every time. The interaction timer splits the time into network-busy
@@ -152,12 +152,12 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ### SL-14 Checkout accepts an empty Last Name
 
-- **Persona:** error_user · **Area:** `last-name-required` · **Severity:** major
+- **Persona:** error-user · **Area:** `last-name-required` · **Severity:** major
 - **Steps:** step one with First Name `Ada`, Last Name empty, Postal Code `10115`; *Continue*.
 - **Expected:** *Error: Last Name is required*.
 - **Actual:** the overview opens — the order would be placed without a surname.
 - **Detected by:** the *Last Name left empty* example of *Each missing detail is refused…*.
-- **How it was found:** not by exploration — by the suite. The first run as error_user failed
+- **How it was found:** not by exploration — by the suite. The first run as error-user failed
   this example in an unexpected way; the failure evidence showed the overview page. That is
   what a strict register is for: an unexplained failure is investigated, never waved through.
 

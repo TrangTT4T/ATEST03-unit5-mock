@@ -5,19 +5,27 @@ from __future__ import annotations
 from pytest_bdd import parsers, then, when
 
 from swaglabs.app import SESSION_COOKIE, SwagLabs
+from swaglabs.personas import Persona
 from tests.steps.memo import Memo, quoted
 
 VALID, EMPTY = "(valid)", "(empty)"
 
 
 def _value(shop: SwagLabs, token: str) -> str:
-    """Feature files never contain the password: ``(valid)`` stands for it, ``(empty)`` for ''."""
-    return {VALID: shop.settings.password, EMPTY: ""}.get(token, token)
+    """Feature files never contain an account: ``(valid)`` stands for the password, ``(empty)`` for '',
+    and a persona name in brackets, e.g. ``(locked-out-user)``, for that account's username."""
+    if token == VALID:
+        return shop.settings.password
+    if token == EMPTY:
+        return ""
+    if token.startswith("(") and token.endswith(")"):
+        return shop.settings.username(Persona.parse(token[1:-1]))
+    return token
 
 
 @when("I log in as the persona under test")
 def log_in_as_persona(shop: SwagLabs) -> None:
-    shop.log_in_with_form(shop.settings.persona.value, shop.settings.password)
+    shop.log_in_with_form(shop.settings.username(), shop.settings.password)
 
 
 @when(parsers.parse('I log in with username "{username}" and password "{password}"'))
@@ -32,14 +40,14 @@ def see_products(shop: SwagLabs) -> None:
 
 @then("the session belongs to the persona under test")
 def session_is_persona(shop: SwagLabs) -> None:
-    assert shop.session_user() == shop.settings.persona.value
+    assert shop.session_user() == shop.settings.username()
 
 
 @then("the session cookie is the one the quick-login shortcut sets")
 def cookie_matches_shortcut(shop: SwagLabs) -> None:
     # Contract for SwagLabs.start_session(): if the shop renames or re-shapes its session,
     # this fails and the shortcut is fixed before it silently tests the wrong thing.
-    assert shop.session_user() == shop.settings.persona.value, f"expected cookie {SESSION_COOKIE!r}"
+    assert shop.session_user() == shop.settings.username(), f"expected cookie {SESSION_COOKIE!r}"
 
 
 @then("I stay on the login page")

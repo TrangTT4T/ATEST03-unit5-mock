@@ -1,7 +1,8 @@
 """Run configuration: command-line option > environment variable > default.
 
-Secrets never come from the command line (it ends up in shell history and CI logs): the
-password is read from the environment only.
+The demo accounts never come from the command line or a file in the repository (shell history,
+CI logs, GitHub): usernames and password are read from the environment only, with ``.env``
+(git-ignored; ``.env.example`` lists the names) loaded first for local runs.
 """
 
 from __future__ import annotations
@@ -9,18 +10,17 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import pytest
+from dotenv import load_dotenv
 
 from swaglabs.personas import Persona
 
 BASE_URL_ENV = "SWAGLABS_BASE_URL"
-PASSWORD_ENV = "SWAGLABS_PASSWORD"  # noqa: S105 - the NAME of the variable, not a password
-# Swag Labs prints this password on its own login page for everyone: it is public demo data,
-# not a secret. It is still read from the environment first (so a private deployment can use a
-# real secret) and masked in every log and report like a real one.
-PUBLIC_DEMO_PASSWORD = "secret_sauce"  # noqa: S105 - public demo credential, see above
+PASSWORD_ENV = "SWAG_PASSWORD"  # noqa: S105 - the NAME of the variable, not a password
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
 
 
 def add_options(parser: pytest.Parser) -> None:
@@ -63,10 +63,14 @@ class Settings:
     ui_timeout_ms: int
     browser: str = "chromium"
     device: str = ""
-    password: str = field(default=PUBLIC_DEMO_PASSWORD, repr=False)  # repr=False: never printed
+    password: str = field(default="", repr=False)  # repr=False: never printed
+    usernames: Mapping[Persona, str] = field(default_factory=dict, repr=False)
 
     @classmethod
-    def from_pytest(cls, config: pytest.Config, environ: Mapping[str, str] = os.environ) -> Settings:
+    def from_pytest(cls, config: pytest.Config, environ: Mapping[str, str] | None = None) -> Settings:
+        if environ is None:
+            load_dotenv(ENV_FILE)  # local runs; never overrides a variable that is already set
+            environ = os.environ
         base_url = (
             config.getoption("base_url", default=None)
             or environ.get(BASE_URL_ENV)
@@ -84,12 +88,23 @@ class Settings:
             ui_timeout_ms=timeout,
             browser=str(browsers[0]),
             device=str(config.getoption("device", default=None) or ""),
-            password=environ.get(PASSWORD_ENV) or PUBLIC_DEMO_PASSWORD,
+            password=environ.get(PASSWORD_ENV, ""),
+            usernames={p: environ[p.username_variable] for p in Persona if environ.get(p.username_variable)},
         )
+
+    def username(self, persona: Persona | None = None) -> str:
+        """The username of ``persona`` (default: the persona under test), from the environment."""
+        return self.usernames.get(persona or self.persona, "")
+
+    def missing_variables(self) -> list[str]:
+        """Environment variables a browser run still needs (empty list = ready)."""
+        needed = {self.persona, Persona.STANDARD, Persona.LOCKED_OUT}  # the login rules use both
+        missing = [p.username_variable for p in Persona if p in needed and p not in self.usernames]
+        return missing + ([] if self.password else [PASSWORD_ENV])
 
     @property
     def label(self) -> str:
-        """Short run name for reports and artifacts: ``problem_user-chromium``."""
+        """Short run name for reports and artifacts: ``problem-user-chromium``."""
         target = self.device.replace(" ", "-") if self.device else self.browser
         return f"{self.persona.value}-{target}"
 

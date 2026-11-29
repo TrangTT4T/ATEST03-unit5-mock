@@ -7,8 +7,8 @@
 # accident through a moved tag.
 #
 #   docker build -f docker/Dockerfile -t swaglabs-tests:local .
-#   docker run --rm --init --ipc=host --read-only --tmpfs /tmp \
-#       -v "$PWD/reports:/work/reports" swaglabs-tests:local -n 4 --persona problem_user
+#   docker run --rm --init --ipc=host --read-only --tmpfs /tmp --env-file .env \
+#       -v "$PWD/reports:/work/reports" swaglabs-tests:local -n 4 --persona problem-user
 FROM mcr.microsoft.com/playwright/python:v1.63.0-noble@sha256:72bd171a9ffc2b4b59532aaa6210e21014d07093120dc25528870c0b840da1f0
 
 LABEL org.opencontainers.image.title="swaglabs-tests" \

@@ -229,7 +229,7 @@ def busy_time(intervals, start, end):
 
 ### 2.3 🔴 The instrument lied — twice
 
-The first runs as `performance_glitch_user` said: *login 5.2 s, network-bound; sort 5.1 s,
+The first runs as `performance-glitch-user` said: *login 5.2 s, network-bound; sort 5.1 s,
 network-bound, 0 requests*. "Network-bound with zero requests" is a contradiction — so before
 writing a word of analysis we checked the instrument against a **second, independent
 measurement**: a raw request timeline recorded around one login.
@@ -266,10 +266,10 @@ After the fix (Chromium, 4 workers):
 | sort | 5070 | 5089 | 2000 | 10–370 ms | 0 | **client** |
 | add-to-cart | 64 | 91 | 1000 | | | OK |
 
-**Bottleneck statement (the format for your report):** *For performance_glitch_user, login and
+**Bottleneck statement (the format for your report):** *For performance-glitch-user, login and
 sorting take ~5.1 s (p95 5.3 s / 5.1 s, budgets 2.5 s / 2 s) while the network is idle for more
 than 90 % of the time and sorting sends no request: the delay is client-side JavaScript in those
-two actions. All other interactions match standard_user. Fix in the client code of login and
+two actions. All other interactions match standard-user. Fix in the client code of login and
 sort; re-measure with the same scenarios.*
 
 > **Lesson.** Every instrument has blind spots. Before you explain a number, check it against a
@@ -316,7 +316,7 @@ docker build -f docker/Dockerfile -t swaglabs-tests:local .
 
 ```bash
 docker run --rm --init --ipc=host --read-only --tmpfs /tmp:exec \
-  -v "$PWD/reports:/work/reports" -e SWAGLABS_PERSONA=visual_user \
+  -v "$PWD/reports:/work/reports" -e SWAGLABS_PERSONA=visual-user \
   swaglabs-tests:local tests/test_scenarios.py -n 4 --browser webkit
 ```
 
@@ -361,10 +361,10 @@ minute is spent.
       fail-fast: false  # one persona's result must not hide another's
       matrix:
         include:
-          - { label: standard_user-chromium, persona: standard_user, browser: chromium }
-          - { label: problem_user-chromium, persona: problem_user, browser: chromium }
+          - { label: standard-user-chromium, persona: standard-user, browser: chromium }
+          - { label: problem-user-chromium, persona: problem-user, browser: chromium }
           ...
-          - { label: standard_user-Pixel-7, persona: standard_user, browser: chromium, device: Pixel 7 }
+          - { label: standard-user-Pixel-7, persona: standard-user, browser: chromium, device: Pixel 7 }
     env:
       # Matrix values reach the shell through the environment, never by ${{ }} inside a script.
       PERSONA: ${{ matrix.persona }}
@@ -405,16 +405,16 @@ Real output, merged from six local runs on 2026-11-24 (CI adds the Firefox and W
 | REQ-SL-14 time budgets | DEFECT | DEFECT | DEFECT | PASS | PASS | PASS |
 | REQ-SL-16 looks right | manual | manual | manual | manual | manual | manual |
 
-*(9 of 16 rows; `-` = NOT RUN in that job: persona-independent scenarios run only for standard_user.)*
+*(9 of 16 rows; `-` = NOT RUN in that job: persona-independent scenarios run only for standard-user.)*
 
 ```
 Known defects observed: SL-01, SL-02, SL-03, SL-04, SL-05, SL-06, SL-07, SL-08, SL-09, SL-10, SL-11, SL-12, SL-14.
 Runs with unexpected failures: none.
 ```
 
-Read it like a release manager: `standard_user` passes everything except the low-risk
+Read it like a release manager: `standard-user` passes everything except the low-risk
 REQ-SL-12 on every browser target; the fault personas fail exactly where the register says,
-nowhere else. Note REQ-SL-14 for error_user and problem_user: the *sorting budget* scenario
+nowhere else. Note REQ-SL-14 for error-user and problem-user: the *sorting budget* scenario
 depends on sorting (`@area-sorting`), which they break — the matrix shows the dependency, the
 evidence says which finding caused it.
 
@@ -439,7 +439,7 @@ The tool exits **1** if any run has a FAIL — so the release view is itself a g
 |---|---|---|
 | L21.1 | Spinner, lazy-load and slider scenarios; run them on desktop **and** with `--device "Pixel 7"`. | Both pass 3 times in a row |
 | L21.2 | Double-click and two-tab cart scenarios using `eventually`. | Unit tests for `eventually` with a fake clock |
-| L21.3 | Budgets + `perf.measure` around login, sort, add, cart, overview, finish. Run as performance_glitch_user. | `perf.md` shows two actions OVER BUDGET, both **client** |
+| L21.3 | Budgets + `perf.measure` around login, sort, add, cart, overview, finish. Run as performance-glitch-user. | `perf.md` shows two actions OVER BUDGET, both **client** |
 | L21.4 | Cross-check one slow interaction with an independent request timeline. | Your verdict agrees with the timeline (or you found your instrument's bug) |
 | L21.5 | Build the image; run unit tests with `--network none`; run one persona with `--read-only`. | Reports on the host; manifest verifies |
 | L21.6 | The workflow: quality → matrix → quality-matrix; `actionlint` clean. | A green run, or (without GitHub) `act`-free review: every step explained in your report |
@@ -478,7 +478,7 @@ The tool exits **1** if any run has a FAIL — so the release view is itself a g
 |---|---|
 | Dynamic scenarios | pass on Chromium desktop and Pixel 7 emulation (after the scroll fix); WebKit in the container |
 | Lazy-load failure on Pixel 7 (before the fix) | reproduced: *no tile should still be a placeholder: not reached within 10 s* |
-| performance_glitch_user timings | p50 login 5199 ms, sort 5070 ms; both **client** after the monitor fix; independent timeline: first request 5.05 s after the click |
+| performance-glitch-user timings | p50 login 5199 ms, sort 5070 ms; both **client** after the monitor fix; independent timeline: first request 5.05 s after the click |
 | Monitor fixes | `window_activity` and browser-timestamp intervals covered by `tests/unit/test_reports.py` |
 | Image | built from the pinned digest; `tests/unit` pass inside it with `--read-only --network none` (and refuse to start without a writable `reports/`) |
 | Container live runs | Chromium and WebKit suites pass inside the image (this sandbox needed its proxy CA added at run time — a local workaround kept outside the project). Firefox runs only in CI here |

@@ -25,91 +25,91 @@ reset-state = "Reset App State updates the page it was used on"
 
 [SL-01]
 title = "Every catalogue card shows the same wrong image"
-personas = ["problem_user"]
+personas = ["problem-user"]
 area = "catalogue-images"
 requirement = "REQ-SL-04"
 severity = "minor"
 
 [SL-02]
 title = "Sorting does nothing: the order never changes"
-personas = ["problem_user"]
+personas = ["problem-user"]
 area = "sorting"
 requirement = "REQ-SL-05"
 severity = "major"
 
 [SL-03]
 title = "Sorting opens an alert 'Sorting is broken!' and the order does not change"
-personas = ["error_user"]
+personas = ["error-user"]
 area = "sorting"
 requirement = "REQ-SL-05"
 severity = "major"
 
 [SL-04]
 title = "Add to cart does nothing for three of the six products"
-personas = ["problem_user", "error_user"]
+personas = ["problem-user", "error-user"]
 area = "add-any-product"
 requirement = "REQ-SL-07"
 severity = "critical"
 
 [SL-05]
 title = "Remove on the catalogue page does nothing"
-personas = ["problem_user", "error_user"]
+personas = ["problem-user", "error-user"]
 area = "remove-from-catalogue"
 requirement = "REQ-SL-07"
 severity = "major"
 
 [SL-06]
 title = "A catalogue card opens the page of a different product (id + 1)"
-personas = ["problem_user"]
+personas = ["problem-user"]
 area = "product-links"
 requirement = "REQ-SL-06"
 severity = "major"
 
 [SL-07]
 title = "Text typed into Last Name is lost (moved into First Name, or dropped)"
-personas = ["problem_user", "error_user"]
+personas = ["problem-user", "error-user"]
 area = "last-name-entry"
 requirement = "REQ-SL-09"
 severity = "critical"
 
 [SL-14]
 title = "Checkout accepts an empty Last Name"
-personas = ["error_user"]
+personas = ["error-user"]
 area = "last-name-required"
 requirement = "REQ-SL-09"
 severity = "major"
 
 [SL-08]
 title = "Finish does not complete the order"
-personas = ["error_user"]
+personas = ["error-user"]
 area = "finish-order"
 requirement = "REQ-SL-11"
 severity = "critical"
 
 [SL-09]
 title = "Catalogue prices are random on every load and disagree with the product page and cart"
-personas = ["visual_user"]
+personas = ["visual-user"]
 area = "catalogue-prices"
 requirement = "REQ-SL-04"
 severity = "critical"
 
 [SL-10]
 title = "The Backpack card shows the wrong image"
-personas = ["visual_user"]
+personas = ["visual-user"]
 area = "catalogue-images"
 requirement = "REQ-SL-04"
 severity = "minor"
 
 [SL-11]
 title = "Login and sorting each take about 5 seconds"
-personas = ["performance_glitch_user"]
+personas = ["performance-glitch-user"]
 area = "response-time"
 requirement = "REQ-SL-14"
 severity = "major"
 
 [SL-12]
 title = "After Reset App State the catalogue still shows Remove buttons until a reload"
-personas = ["standard_user", "problem_user", "performance_glitch_user", "error_user", "visual_user"]
+personas = ["standard-user", "problem-user", "performance-glitch-user", "error-user", "visual-user"]
 area = "reset-state"
 requirement = "REQ-SL-12"
 severity = "minor"
