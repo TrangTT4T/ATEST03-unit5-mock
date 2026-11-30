@@ -11,6 +11,8 @@
 #                   "Run workflow" with approve_visual: standard-user makes visual baseline candidates
 #                   (artifact visual-baselines-<target>) to review and commit to visual-baselines/.
 #   quality-matrix  merge every run's traceability into requirement x run, gate on unexpected failures
+#   dashboard       publish the quality dashboard to GitHub Pages (main: pushes, nightly, full manual runs):
+#                   latest matrix and timings, plus the history of the last 60 runs
 name: mock-project
 
 on:
@@ -224,3 +226,46 @@ jobs:
           name: quality-matrix
           path: quality-matrix.md
           retention-days: 30
+
+  dashboard:
+    name: Publish the quality dashboard (GitHub Pages)
+    needs: quality-matrix
+    # Also after a red run - that is when the dashboard matters most. Only full-suite runs on main:
+    # a PR, a single persona or a baseline approval would distort the history.
+    if: >-
+      ${{ always() && needs.quality-matrix.result != 'skipped' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.suite == 'all' && inputs.persona == 'all' &&
+      inputs.target == 'all' && !inputs.approve_visual)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write     # publish to GitHub Pages
+      id-token: write  # prove to Pages that this workflow is the publisher
+    concurrency:
+      group: pages     # one deployment at a time; a newer run waits instead of being cancelled
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: reports-*
+          path: all-reports
+      - uses: actions/configure-pages@v6
+        id: pages
+      - name: Previous history (from the published dashboard; none on the first run)
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          if ! curl -sfL "$PAGES_URL/history.json" -o history.json; then echo "[]" > history.json; fi
+      - name: Build the dashboard
+        run: python3 -m swaglabs.dashboard --reports all-reports --history history.json --out site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

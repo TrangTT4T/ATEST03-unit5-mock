@@ -84,6 +84,7 @@ swaglabs/            the framework
   visual.py          visual regression: tolerant comparison with the approved baselines, diff images
   flaky.py           flaky tests: failed, then passed on the rerun -> FLAKY, never PASS
   requirements.py, findings.py, traceability.py, matrix.py
+  dashboard.py       the GitHub Pages quality dashboard: latest matrix, timings, history of 60 runs
   plugins/           pytest glue: registry, findings, browser, reporting
 requirements.toml    requirement registry (id, title, risk)
 findings.toml        defects per persona and area -> strict expected failures
@@ -121,6 +122,22 @@ The CI pipeline is `.github/workflows/mock-project.yml`.
 
 Every e2e job first checks the demo-account secrets and **fails** when one is missing: a run in which
 every scenario was skipped is not a pass (the merged quality matrix rejects such a run as well).
+
+## Quality dashboard (GitHub Pages)
+
+Every full-suite run on `main` (pushes, the nightly run, full manual runs) publishes a dashboard
+to **https://trangtt4t.github.io/ATEST03-unit5-mock/** - also after a red run:
+
+- tiles: jobs, requirements met in every job, jobs with unexpected failures or flaky tests, known defects;
+- the quality matrix of the latest run (requirement x persona/browser, PASS / KNOWN DEFECT / FLAKY / FAIL);
+- the latest response times (p95) of every job against the budgets, over-budget marked;
+- the history of the last 60 runs: outcomes per run (stacked bars with a table) and the response-time
+  trend of standard-user on Chromium, one small chart per action with its budget line.
+
+`swaglabs/dashboard.py` builds the page from the `reports-*` artifacts and the published `history.json`
+(no extra branch, no database). Locally:
+`python -m swaglabs.dashboard --reports <folder of report folders> --out site` -> `site/index.html`.
+One-time set-up: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
 
 ## Flaky tests
 
