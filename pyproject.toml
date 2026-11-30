@@ -16,6 +16,10 @@ addopts = [
     "-ra",
     "--screenshot=only-on-failure",
     "--tracing=retain-on-failure",
+    # A failed test runs once more with new fixtures (a fresh browser context). A pass on that
+    # rerun is reported as FLAKY, never as PASS (swaglabs/flaky.py); --fail-on-flaky (from
+    # pytest-rerunfailures) also turns the exit code red.
+    "--reruns=1",
     "--output=reports/artifacts",
     # Machine-readable results for any CI (Jenkins, Azure DevOps, GitLab read JUnit XML natively).
     "--junit-xml=reports/junit.xml",

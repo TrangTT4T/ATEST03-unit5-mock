@@ -21,6 +21,9 @@ from swaglabs.personas import Persona
 BASE_URL_ENV = "SWAGLABS_BASE_URL"
 PASSWORD_ENV = "SWAG_PASSWORD"  # noqa: S105 - the NAME of the variable, not a password
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+# Set to 1 by docker/Dockerfile: pixels are compared only where the baselines were made (same
+# fonts, same browser builds). Elsewhere fonts render differently and every page would "change".
+VISUAL_ENV = "SWAGLABS_VISUAL"
 
 
 def add_options(parser: pytest.Parser) -> None:
@@ -36,6 +39,13 @@ def add_options(parser: pytest.Parser) -> None:
         type=int,
         default=int(os.getenv("SWAGLABS_UI_TIMEOUT_MS", "10000")),
         help="Playwright action/assertion timeout in milliseconds (env SWAGLABS_UI_TIMEOUT_MS)",
+    )
+    group.addoption(
+        "--approve-visual",
+        action="store_true",
+        default=os.getenv("SWAGLABS_APPROVE_VISUAL", "") == "1",
+        help="save every visual check as a baseline candidate in reports/visual-baselines/ instead of "
+        "comparing (standard-user only; review, then commit) (env SWAGLABS_APPROVE_VISUAL=1)",
     )
     group.addoption(
         "--fail-on-uncovered",
@@ -65,6 +75,8 @@ class Settings:
     device: str = ""
     password: str = field(default="", repr=False)  # repr=False: never printed
     usernames: Mapping[Persona, str] = field(default_factory=dict, repr=False)
+    approve_visual: bool = False
+    visual_environment: bool = False  # True inside the test-runner image, where the baselines are made
 
     @classmethod
     def from_pytest(cls, config: pytest.Config, environ: Mapping[str, str] | None = None) -> Settings:
@@ -82,15 +94,27 @@ class Settings:
         if timeout < 1000:
             raise pytest.UsageError(f"--ui-timeout is in milliseconds; {timeout} is too small to be meant")
         browsers = config.getoption("browser", default=None) or ["chromium"]
+        persona = Persona.parse(str(config.getoption("persona")))
+        approve_visual = bool(config.getoption("approve_visual", default=False))
+        if approve_visual and persona is not Persona.STANDARD:
+            # A baseline is the APPROVED look: taking it from a faulty persona would approve its defects.
+            raise pytest.UsageError("--approve-visual takes baselines from standard-user only")
         return cls(
             base_url=str(base_url).rstrip("/"),
-            persona=Persona.parse(str(config.getoption("persona"))),
+            persona=persona,
             ui_timeout_ms=timeout,
             browser=str(browsers[0]),
             device=str(config.getoption("device", default=None) or ""),
             password=environ.get(PASSWORD_ENV, ""),
             usernames={p: environ[p.username_variable] for p in Persona if environ.get(p.username_variable)},
+            approve_visual=approve_visual,
+            visual_environment=environ.get(VISUAL_ENV) == "1",
         )
+
+    @property
+    def visual_target(self) -> str:
+        """The browser target a visual baseline belongs to: ``chromium``, ``webkit``, ``Pixel-7`` ..."""
+        return self.device.replace(" ", "-") if self.device else self.browser
 
     def username(self, persona: Persona | None = None) -> str:
         """The username of ``persona`` (default: the persona under test), from the environment."""

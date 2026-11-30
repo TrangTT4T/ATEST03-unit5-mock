@@ -61,12 +61,15 @@ evidence and Playwright traces, all fingerprinted in `manifest.json`
 | `--ui-timeout` (ms) | `SWAGLABS_UI_TIMEOUT_MS` | `10000` |
 | `--base-url` | `SWAGLABS_BASE_URL` | `https://www.saucedemo.com` |
 | — | `SWAG_USERNAME`, `SWAG_<PERSONA>_USERNAME`, `SWAG_PASSWORD` (or `.env`) | none: the demo accounts shown on the login page |
+| `--approve-visual` | `SWAGLABS_APPROVE_VISUAL=1` | off: compare with the baselines |
+| `--fail-on-flaky` | — | off: a flaky test is reported, the run stays green |
+| — | `SWAGLABS_VISUAL=1` (set in the image) | pixels are compared only where the baselines were made |
 | `--browser`, `--device`, `--headed`, `--tracing` … | — | pytest-playwright's options |
 
 ## Layout
 
 ```
-features/            Gherkin: 9 feature files, 46 scenarios/examples, tagged @REQ-SL-xx @risk-* @smoke|@regression @area-*
+features/            Gherkin: 9 feature files, 49 scenarios/examples, tagged @REQ-SL-xx @risk-* @smoke|@regression @area-*
 tests/steps/         step definitions (talk only to the SwagLabs facade)
 tests/test_scenarios.py   binds every feature file
 tests/unit/          framework tests: domain, rules, reports, plugins (pytester), architecture
@@ -78,10 +81,13 @@ swaglabs/            the framework
   waiting.py         eventually(): retry a read with back-off
   perf.py            budgets, percentiles, network/client split
   evidence.py        JSON logs with masking, run record, SHA-256 manifest
+  visual.py          visual regression: tolerant comparison with the approved baselines, diff images
+  flaky.py           flaky tests: failed, then passed on the rerun -> FLAKY, never PASS
   requirements.py, findings.py, traceability.py, matrix.py
   plugins/           pytest glue: registry, findings, browser, reporting
 requirements.toml    requirement registry (id, title, risk)
 findings.toml        defects per persona and area -> strict expected failures
+visual-baselines/    approved page images per browser target (made in the CI image, reviewed)
 perf-budgets.toml    response-time budgets (ms)
 docker/              Dockerfile (pinned Playwright image), compose.yaml
 ```
@@ -110,6 +116,42 @@ The CI pipeline is `.github/workflows/mock-project.yml`.
 | persona | all, standard-user, problem-user, performance-glitch-user, error-user, visual-user |
 | target | all, chromium, firefox, webkit, Pixel 7 |
 | run_e2e | off = quality gates only |
+| fail_on_flaky | on = a job fails when a test failed and then passed on its rerun (default: reported only) |
+| approve_visual | on = make visual baseline candidates as standard-user on the selected targets, instead of testing |
+
+Every e2e job first checks the demo-account secrets and **fails** when one is missing: a run in which
+every scenario was skipped is not a pass (the merged quality matrix rejects such a run as well).
+
+## Flaky tests
+
+A failed test runs once more with new fixtures - a fresh browser context, nothing left from the first
+try (`--reruns=1`, pytest-rerunfailures). Failing twice: a plain, reproducible **FAIL**. Passing on the
+rerun: **FLAKY** - its own outcome in `traceability.md/json`, `run.json` (with the first failure's
+message) and the merged quality matrix, never counted as PASS. The terminal lists every flaky test.
+`--fail-on-flaky` (workflow option `fail_on_flaky`) turns a flaky pass into a failed run.
+
+## Visual baselines
+
+`features/visual.feature` compares the login, products, product and cart pages with approved images
+in `visual-baselines/<target>/` (chromium, firefox, webkit, Pixel-7). The copyright line is masked,
+web fonts and images are awaited, animations stopped; small anti-aliasing noise is tolerated (both
+images shrunk by 2, a pixel counts when its brightness moved by more than 40/255, at most 0.5 % may
+change), a moved button, a wrong picture or missing text is not. On a difference,
+`reports/visual/<target>/` holds `<page>-actual.png`, `-baseline.png` and `-diff.png` (changes in magenta).
+
+Baselines are made **in the test-runner image** (the same fonts and browser builds as CI): outside it
+fonts render differently (1–2 % of a page), so the visual scenarios are skipped there with that reason
+(`SWAGLABS_VISUAL=1` is set in the image). A target without baselines is skipped too, saying how to make them.
+To approve new baselines (after an intended design change, or for a new target):
+
+1. **Actions → mock-project → Run workflow** with `approve_visual` on (and `target` as needed);
+2. download the `visual-baselines-standard-user-<target>` artifacts and look at every image;
+3. copy them into `visual-baselines/<target>/` and commit - the review of that commit is the approval.
+
+In the container: `docker compose -f docker/compose.yaml run --rm tests -k looks_as_approved --approve-visual`
+writes the candidates to `reports/visual-baselines/`. Baselines come from standard-user only
+(`--approve-visual` refuses another persona): a faulty persona's look must never be approved.
+The firefox baselines are not in the repository yet: make them with the workflow option above.
 
 `persona` all + `target` all gives the standard 8 runs; any other choice runs every selected persona on every
 selected target (at most 5 runs, so Swag Labs never gets load).

@@ -78,7 +78,8 @@ roughly 8 × 3 = 24 runner-minutes per push.
 | Cookie/localStorage shortcuts (ADR-4) | fast, isolated, independent of broken buttons | depends on internals — guarded by a contract scenario |
 | Recorded reference catalogue (ADR-5) | a real oracle | must be updated when the catalogue changes |
 | Emulation instead of devices | free, fast, in every run | no real device quirks (touch latency, mobile Safari engine on iOS) |
-| No visual testing | no baseline maintenance | visual regressions found by hand (REQ-SL-16 is MANUAL) |
+| Visual baselines per browser target, made in the CI image | real layout regressions caught (SL-15, SL-16 found on the first run) | baselines to approve after every intended design change; pixels compared only inside the image |
+| One rerun of a failed test, reported as FLAKY | flaky tests are visible and never counted as passes | a real defect that shows only sometimes needs the rerun to fail too before it reads FAIL |
 
 ## 6. Questions a panel will ask
 
@@ -96,8 +97,8 @@ the order of names is deterministic and is what the sort actually changes.
 
 **Why strict xfail and not skip?** A skip hides the defect and never notices the fix. A strict
 xfail reports KNOWN DEFECT in the matrix and goes red when the defect disappears. (Playwright's
-`test.fixme` skips a known bug; we deliberately do not.) The only skip is "not applicable" - a
-`@manual` scenario, with its reason. An architecture test rejects a skip or xfail without a
+`test.fixme` skips a known bug; we deliberately do not.) The only skips are "not applicable": a
+visual check outside the image that made its baselines, or a test without accounts - each with its reason. An architecture test rejects a skip or xfail without a
 reason, and an xfail that is not strict.
 
 **Where is the bottleneck of performance-glitch-user?** In the browser: ~5.1 s with the network

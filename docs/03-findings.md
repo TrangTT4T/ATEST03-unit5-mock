@@ -25,6 +25,8 @@ tagged `@area-<name>` is a **strict expected failure** when the suite runs as an
 | SL-11 | Login and sorting take about 5 s | performance-glitch-user | REQ-SL-14 | major |
 | SL-12 | Reset App State leaves Remove buttons | all personas | REQ-SL-12 | minor |
 | SL-14 | Checkout accepts an empty Last Name | error-user | REQ-SL-09 | major |
+| SL-15 | Cart icon and Checkout button out of place on the cart page | visual-user | REQ-SL-16 | minor |
+| SL-16 | A product page shows no description | error-user | REQ-SL-16 | minor |
 
 SL-13 was retired before it was registered — see [Retired observations](#retired-observations).
 
@@ -163,6 +165,25 @@ SL-13 was retired before it was registered — see [Retired observations](#retir
 
 ---
 
+
+### SL-15 The cart page shows the cart icon and the Checkout button out of place
+
+- **Persona:** visual-user · **Area:** `cart-layout` · **Severity:** minor
+- **Steps:** log in as visual-user; put two products in the cart; open the cart.
+- **Expected:** the page as approved for standard-user (`visual-baselines/<target>/cart.png`).
+- **Actual:** the cart icon sits lower and to the left, the Checkout button is moved; 1.35 % of
+  the page differs (found 2026-11-29 by the first automated visual run, not by exploration).
+- **Detected by:** *The cart looks as approved* (visual regression; the diff image in
+  `reports/visual/<target>/cart-diff.png` marks the moved elements in magenta).
+
+### SL-16 A product page shows no description
+
+- **Persona:** error-user · **Area:** `product-description` · **Severity:** minor
+- **Steps:** log in as error-user; open `/inventory-item.html?id=4` (Sauce Labs Backpack).
+- **Expected:** name, description, price, Add to cart - as for standard-user.
+- **Actual:** no description; the price and the button move up into its place (0.66 % of the
+  page differs). Also seen in the Unit 1 lab with Selenium. Found 2026-11-29 by the visual run.
+- **Detected by:** *A product page looks as approved* (visual regression).
 ## Retired observations
 
 **SL-13 (never registered) — "After logout, Back shows the products page again".** Seen once

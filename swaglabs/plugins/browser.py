@@ -17,6 +17,7 @@ from swaglabs.domain import Catalogue, reference_catalogue
 from swaglabs.evidence import redact, slug
 from swaglabs.network import BrowserMonitor
 from swaglabs.plugins.trace_steps import remember_page
+from swaglabs.visual import VisualCheck
 
 log = logging.getLogger("swaglabs.bdd")
 PERF_PROPERTY = "perf"
@@ -71,7 +72,9 @@ def shop(
     monitor = BrowserMonitor()
     monitor.attach(page.context)
     perf = PerfRecorder(monitor, test=request.node.nodeid)
-    app = SwagLabs(page, settings, catalogue, monitor, perf)
+    root = Path(request.config.rootpath)
+    visual = VisualCheck(root, root / "reports", settings.visual_target, approve=settings.approve_visual)
+    app = SwagLabs(page, settings, catalogue, monitor, perf, visual=visual)
     request.node.stash[SHOP_KEY] = app
     remember_page(request.node, page)  # each Gherkin step becomes a group in the trace
     yield app

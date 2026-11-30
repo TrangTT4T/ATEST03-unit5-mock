@@ -21,6 +21,7 @@ import pytest
 
 from swaglabs.config import Settings
 from swaglabs.evidence import JsonLineFormatter, RedactingFilter, reset_folder, run_record, write_manifest
+from swaglabs.flaky import RERUN, FlakyTracker
 from swaglabs.perf import Measurement, load_budgets, summarise
 from swaglabs.perf import to_markdown as perf_markdown
 from swaglabs.plugins.browser import PERF_PROPERTY
@@ -33,7 +34,7 @@ STARTED_KEY = pytest.StashKey[datetime]()
 STATE_KEY = pytest.StashKey["RunState"]()
 ROWS_KEY = pytest.StashKey[list[tuple[str, str]]]()
 CI_VARIABLES = ("GITHUB_SHA", "GITHUB_REF_NAME", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_WORKFLOW")
-PACKAGES = ("pytest", "pytest-bdd", "playwright", "pytest-playwright", "pytest-xdist")
+PACKAGES = ("pytest", "pytest-bdd", "playwright", "pytest-playwright", "pytest-xdist", "pytest-rerunfailures")
 
 
 class RunState:
@@ -42,6 +43,7 @@ class RunState:
         self.outcomes: Counter[str] = Counter()
         self.known_defects: set[str] = set()
         self.measurements: list[Measurement] = []
+        self.flaky = FlakyTracker()
         self.handler: logging.Handler | None = None
 
 
@@ -98,9 +100,12 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     properties: dict[str, Any] = dict(report.user_properties)
     if report.when == "teardown":
         config_state.measurements += [Measurement.from_dict(m) for m in properties.get(PERF_PROPERTY, [])]
+    if report.outcome == RERUN:  # a failed try that pytest-rerunfailures runs again: not counted yet
+        config_state.flaky.failed_once(report.nodeid, report.longreprtext)
+        return
     if not (report.when == "call" or (report.when == "setup" and not report.passed)):
         return
-    outcome: str = report.outcome
+    outcome: str = config_state.flaky.final_outcome(report.nodeid, report.outcome)
     if hasattr(report, "wasxfail") and report.when == "call":
         outcome = "known-defect"  # an xfail report says "skipped": counting it as manual would hide a defect
         config_state.known_defects.update(properties.get("known_defects", []))
@@ -148,6 +153,7 @@ def _write_traceability(config: pytest.Config, state: RunState, settings: Settin
         "label": settings.label,
         "settings": settings.public(),
         "known_defects": sorted(state.known_defects),
+        "flaky": dict(sorted(state.flaky.flaky.items())),
         "rows": [row.as_dict() for row in rows],
     }
     (folder / "traceability.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -169,7 +175,7 @@ def _write_perf(config: pytest.Config, state: RunState, settings: Settings, fold
 def _run_record(config: pytest.Config, state: RunState, settings: Settings) -> dict[str, Any]:
     versions = {name: metadata.version(name) for name in PACKAGES}
     versions["python"] = platform.python_version()
-    return run_record(
+    record = run_record(
         settings={
             **settings.public(),
             "workers": config.getoption("numprocesses", None) or 0,
@@ -180,6 +186,8 @@ def _run_record(config: pytest.Config, state: RunState, settings: Settings) -> d
         finished=datetime.now(tz=UTC),
         environment={k: v for k in CI_VARIABLES if (v := os.getenv(k))},
     )
+    record["flaky"] = dict(sorted(state.flaky.flaky.items()))  # test id -> its first failure
+    return record
 
 
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter, config: pytest.Config) -> None:
@@ -192,4 +200,8 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter, config: p
     state = config.stash[STATE_KEY]
     if state.known_defects:
         terminalreporter.write_line(f"Known defects reproduced: {', '.join(sorted(state.known_defects))}")
+    for nodeid, failure in sorted(state.flaky.flaky.items()):
+        terminalreporter.write_line(
+            f"FLAKY (failed, then passed on a rerun): {nodeid}\n    first try: {failure}"
+        )
     terminalreporter.write_line(f"Reports: {reports_dir(config).relative_to(config.rootpath)}/")

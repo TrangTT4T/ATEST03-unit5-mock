@@ -22,6 +22,8 @@ last-name-required = "Checkout refuses an empty Last Name"
 finish-order = "The Finish button completes the order"
 response-time = "Interactions finish within their time budgets"
 reset-state = "Reset App State updates the page it was used on"
+cart-layout = "The cart page shows its icon and buttons where the design puts them"
+product-description = "A product page shows the product's description"
 
 [SL-01]
 title = "Every catalogue card shows the same wrong image"
@@ -112,4 +114,18 @@ title = "After Reset App State the catalogue still shows Remove buttons until a 
 personas = ["standard-user", "problem-user", "performance-glitch-user", "error-user", "visual-user"]
 area = "reset-state"
 requirement = "REQ-SL-12"
+severity = "minor"
+
+[SL-15]
+title = "The cart page shows the cart icon and the Checkout button out of place"
+personas = ["visual-user"]
+area = "cart-layout"
+requirement = "REQ-SL-16"
+severity = "minor"
+
+[SL-16]
+title = "A product page shows no description, and its price and button move up"
+personas = ["error-user"]
+area = "product-description"
+requirement = "REQ-SL-16"
 severity = "minor"

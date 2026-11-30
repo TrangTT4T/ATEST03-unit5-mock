@@ -5,7 +5,11 @@
 #                   requirement/finding coverage gate, workflow lint            (no browser)
 #   plan            the persona x target matrix: the standard 8 runs, or what "Run workflow" selected
 #   e2e (matrix)    build the test-runner image, run the scenarios inside it   (one persona/browser each):
-#                   pull requests run @smoke only (fast feedback); main, nightly and manual runs run all
+#                   pull requests run @smoke only (fast feedback); main, nightly and manual runs run all.
+#                   It first checks the demo-account secrets: without them it FAILS, it never "passes"
+#                   with every scenario skipped. A failed test is rerun once; a pass on the rerun is FLAKY.
+#                   "Run workflow" with approve_visual: standard-user makes visual baseline candidates
+#                   (artifact visual-baselines-<target>) to review and commit to visual-baselines/.
 #   quality-matrix  merge every run's traceability into requirement x run, gate on unexpected failures
 name: mock-project
 
@@ -36,6 +40,14 @@ on:
         description: Run the scenarios (off = quality gates only)
         type: boolean
         default: true
+      fail_on_flaky:
+        description: "Fail a job when a test failed and then passed on its rerun (FLAKY); off = report it only"
+        type: boolean
+        default: false
+      approve_visual:
+        description: "Make visual baseline candidates instead of testing (standard-user on the selected targets); download the visual-baselines-* artifacts, review, commit to visual-baselines/"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -91,6 +103,7 @@ jobs:
         env:
           PERSONA: ${{ inputs.persona || 'all' }}
           TARGET: ${{ inputs.target || 'all' }}
+          APPROVE_VISUAL: ${{ inputs.approve_visual || false }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os
@@ -98,7 +111,9 @@ jobs:
           targets = {"chromium": ("chromium", ""), "firefox": ("firefox", ""), "webkit": ("webkit", ""), "Pixel 7": ("chromium", "Pixel 7")}
           standard = [(p, "chromium") for p in personas] + [("standard-user", t) for t in ("firefox", "webkit", "Pixel 7")]
           persona, target = os.environ["PERSONA"], os.environ["TARGET"]
-          if persona == "all" and target == "all":
+          if os.environ["APPROVE_VISUAL"] == "true":  # baselines come from standard-user only
+              runs = [("standard-user", t) for t in (list(targets) if target == "all" else [target])]
+          elif persona == "all" and target == "all":
               runs = standard
           else:
               runs = [(p, t) for p in (personas if persona == "all" else [persona])
@@ -123,6 +138,8 @@ jobs:
       BROWSER: ${{ matrix.browser }}
       DEVICE: ${{ matrix.device }}
       SUITE: ${{ inputs.suite || (github.event_name == 'pull_request' && 'smoke' || 'all') }}
+      FAIL_ON_FLAKY: ${{ inputs.fail_on_flaky || false }}
+      APPROVE_VISUAL: ${{ inputs.approve_visual || false }}
       # The demo accounts: repository secrets, passed into the container at run time only.
       SWAG_USERNAME: ${{ secrets.SWAG_USERNAME }}
       SWAG_LOCKED_OUT_USERNAME: ${{ secrets.SWAG_LOCKED_OUT_USERNAME }}
@@ -132,6 +149,20 @@ jobs:
       SWAG_VISUAL_USERNAME: ${{ secrets.SWAG_VISUAL_USERNAME }}
       SWAG_PASSWORD: ${{ secrets.SWAG_PASSWORD }}
     steps:
+      - name: Check the demo-account secrets (a run with every scenario skipped is not a pass)
+        run: |
+          persona_variable=SWAG_USERNAME
+          if [ "$PERSONA" != standard-user ]; then
+            persona_variable="SWAG_$(echo "${PERSONA%-user}" | tr 'a-z-' 'A-Z_')_USERNAME"
+          fi
+          missing=""
+          for name in SWAG_USERNAME SWAG_LOCKED_OUT_USERNAME SWAG_PASSWORD "$persona_variable"; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Missing repository secrets::Set$missing in Settings > Secrets and variables > Actions (the demo accounts on www.saucedemo.com)"
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - name: Build the test-runner image
         run: docker build -f docker/Dockerfile -t "$IMAGE" .
@@ -141,6 +172,8 @@ jobs:
           args=(tests/test_scenarios.py -n 4 --browser "$BROWSER")
           if [ -n "$DEVICE" ]; then args+=(--device "$DEVICE"); fi
           if [ "$SUITE" = smoke ]; then args+=(-m smoke); fi
+          if [ "$FAIL_ON_FLAKY" = true ]; then args+=(--fail-on-flaky); fi
+          if [ "$APPROVE_VISUAL" = true ]; then args+=(-k looks_as_approved --approve-visual); fi
           docker run --rm --init --ipc=host --read-only --tmpfs /tmp:exec \
             -v "$PWD/reports:/work/reports" \
             -e SWAGLABS_PERSONA="$PERSONA" \
@@ -164,6 +197,13 @@ jobs:
           name: reports-${{ matrix.label }}
           path: reports
           retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && env.APPROVE_VISUAL == 'true' }}
+        with:
+          name: visual-baselines-${{ matrix.label }}
+          path: reports/visual-baselines
+          retention-days: 14
+          if-no-files-found: error
 
   quality-matrix:
     needs: e2e

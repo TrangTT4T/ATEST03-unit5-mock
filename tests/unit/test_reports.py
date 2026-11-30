@@ -63,7 +63,7 @@ class TestTraceability:
         rows = build_matrix(REGISTRY, declared, [(["REQ-1"], "passed"), (["REQ-1", "REQ-2"], "known-defect")])
         assert [r.status for r in rows] == ["KNOWN DEFECT", "KNOWN DEFECT", "NOT COVERED"]
         text = trace_markdown(rows, "T")
-        assert "| REQ-3 | low | three | 0 | 0 | 0 | 0 | 0 | **NOT COVERED** |" in text
+        assert "| REQ-3 | low | three | 0 | 0 | 0 | 0 | 0 | 0 | **NOT COVERED** |" in text
         assert rows[0].as_dict()["outcomes"]["passed"] == 1
 
     def test_declared_scenarios_merge_feature_rule_and_examples_tags(self, tmp_path: Path) -> None:
@@ -122,6 +122,29 @@ class TestMatrix:
         assert matrix.main([str(good)]) == 0
         assert matrix.main([str(good), str(bad)]) == 1
         assert "Runs with unexpected failures: bad." in capsys.readouterr().out
+
+    def test_a_run_that_tested_nothing_fails_the_gate(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Every scenario skipped (e.g. no accounts in CI) is not a green run."""
+        idle = tmp_path / "idle.json"
+        idle.write_text(
+            json.dumps(_run("idle", {"REQ-1": "MANUAL", "REQ-2": "NOT RUN"}, [])), encoding="utf-8"
+        )
+        assert matrix.main([str(idle)]) == 1
+        assert "Runs that executed no scenario: idle." in capsys.readouterr().out
+
+    def test_flaky_runs_are_listed_and_shown(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        run = _run("wobbly", {"REQ-1": "FLAKY"}, [])
+        run["flaky"] = {"test_scenarios.py::test_x": "TimeoutError"}
+        path = tmp_path / "wobbly.json"
+        path.write_text(json.dumps(run), encoding="utf-8")
+        assert matrix.main([str(path)]) == 0  # flaky is reported, it does not fail the merged view
+        out = capsys.readouterr().out
+        assert "*flaky*" in out
+        assert "Runs with flaky tests (failed, then passed on a rerun): wobbly." in out
 
 
 class TestPerf:

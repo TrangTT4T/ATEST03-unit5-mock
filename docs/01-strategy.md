@@ -35,11 +35,15 @@ built for testing practice, which gives it two properties that shape this strate
 - Response-time budgets of key interactions, single user (REQ-SL-14)
 - Phone-sized touch screen (REQ-SL-15)
 
+**Visual layout (REQ-SL-16)** is automated since 2026-11-29: approved baselines per browser
+target, made in the CI image and reviewed in a commit, a tolerant comparison, diff images as
+evidence (README, "Visual baselines"). The first run found two defects exploration had missed
+(SL-15, SL-16).
+
 **Out of scope, and why**
 
 | Item | Reason | Where it is handled instead |
 |---|---|---|
-| Visual layout (REQ-SL-16) | Pixel comparison needs approved baselines per browser × viewport and a review workflow; without them it only produces noise | `@manual` scenario; checked by hand |
 | Load and stress tests | Not our system: load on a third party is abuse. Stress tests run only on systems we own | Unit 4 (JMeter on our own sandbox) |
 | Payment | Swag Labs has no real payment; real payment data is never entered anywhere | — |
 | Native mobile apps | Swag Labs is a web app; its mobile story is the responsive site | Phone-sized browser context (REQ-SL-15); native Appium in Unit 3 |

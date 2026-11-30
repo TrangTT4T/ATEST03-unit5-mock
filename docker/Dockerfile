@@ -19,7 +19,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     # Chromium and Firefox write profiles under $HOME: point it at the tmpfs of a read-only container.
-    HOME=/tmp
+    HOME=/tmp \
+    # Visual baselines are made in this image (its fonts, its browser builds): compare pixels here only.
+    SWAGLABS_VISUAL=1
 
 WORKDIR /work
 

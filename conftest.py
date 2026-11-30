@@ -14,4 +14,5 @@ pytest_plugins = [
     "tests.steps.checkout_steps",
     "tests.steps.dynamic_steps",
     "tests.steps.perf_steps",
+    "tests.steps.visual_steps",
 ]

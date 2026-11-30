@@ -185,3 +185,53 @@ def test_reports_hold_exactly_one_run(project: pytest.Pytester) -> None:
     assert not (project.path / "reports" / "log-gw7.jsonl").exists()
     assert not [name for name in manifest["files"] if "an_old_failure" in name or "gw7" in name]
     assert "log-main.jsonl" in manifest["files"]
+
+
+FLAKY_STEPS = """
+from pathlib import Path
+
+from pytest_bdd import given, scenarios, then
+
+scenarios(".")
+TRIES = Path(__file__).with_name("tries.txt")
+
+@given("a shop")
+def a_shop():
+    pass
+
+@then("sorting works")
+def sorting_works():
+    tries = int(TRIES.read_text()) + 1 if TRIES.exists() else 1
+    TRIES.write_text(str(tries))
+    assert tries > 1, "the list was not drawn yet"
+
+@then("it works")
+def it_works():
+    pass
+"""
+
+
+def test_a_pass_on_the_rerun_is_flaky_not_a_pass(project: pytest.Pytester) -> None:
+    (project.path / "test_scenarios.py").write_text(FLAKY_STEPS, encoding="utf-8")
+    result = project.runpytest("--persona", "standard-user", "--reruns", "1")
+    assert result.parseoutcomes() == {"passed": 2, "skipped": 1, "rerun": 1}
+    assert traceability(project)["REQ-1"] == "FLAKY"
+    run = json.loads((project.path / "reports" / "run.json").read_text(encoding="utf-8"))
+    assert run["outcomes"]["flaky"] == 1
+    [(test, failure)] = run["flaky"].items()
+    assert test.endswith("test_sorting")
+    assert "the list was not drawn yet" in failure
+    result.stdout.fnmatch_lines(["FLAKY (failed, then passed on a rerun):*test_sorting*"])
+    assert result.ret == 0
+
+
+def test_fail_on_flaky_turns_the_run_red(project: pytest.Pytester) -> None:
+    (project.path / "test_scenarios.py").write_text(FLAKY_STEPS, encoding="utf-8")
+    result = project.runpytest("--persona", "standard-user", "--reruns", "1", "--fail-on-flaky")
+    assert result.ret != pytest.ExitCode.OK  # pytest-rerunfailures exits 7 for a flaky pass
+
+
+def test_a_failure_on_both_tries_stays_a_failure(project: pytest.Pytester) -> None:
+    result = project.runpytest("--persona", "standard-user", "--reruns", "1")
+    assert result.parseoutcomes() == {"failed": 1, "passed": 1, "skipped": 1, "rerun": 1}
+    assert traceability(project)["REQ-1"] == "FAIL"

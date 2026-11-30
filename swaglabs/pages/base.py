@@ -38,6 +38,21 @@ class BasePage:
         """Override: wait for the element that proves this page is ready."""
         raise NotImplementedError
 
+    def appearance(self) -> bytes:
+        """A full-page screenshot for visual comparison (swaglabs/visual.py).
+
+        Taken once web fonts and images have loaded, with animations stopped and the caret
+        hidden; text that changes on its own (the copyright year) is masked.
+        """
+        self.page.evaluate(self._fonts_and_images_ready)
+        return self.page.screenshot(
+            full_page=True,
+            animations="disabled",
+            caret="hide",
+            mask=[self.find(self._footer_copy)],
+            mask_color="#FF00FF",
+        )
+
     def fill_verified(self, field: Locator, value: str) -> None:
         """Type ``value`` and check the field really holds it.
 
@@ -48,3 +63,12 @@ class BasePage:
         expect(field, f"the field should keep the text {value!r}").to_have_value(
             value, timeout=INPUT_SETTLE_MS
         )
+
+    # --- Locators -------------------------------------------------------------
+    _footer_copy = "[data-test='footer-copy']"  # "(c) <year> Sauce Labs ...": masked in visual checks
+    # Not a selector: the script ``appearance`` waits for - web fonts loaded, every image finished.
+    _fonts_and_images_ready = """async () => {
+        await document.fonts.ready;
+        await Promise.all([...document.images].filter(i => !i.complete).map(
+            i => new Promise(done => { i.onload = i.onerror = done; })));
+    }"""

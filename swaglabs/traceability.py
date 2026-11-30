@@ -17,11 +17,13 @@ from gherkin.token_scanner import TokenScanner
 
 from swaglabs.requirements import Requirement, area_tags, requirement_tags
 
-OUTCOMES = ("passed", "failed", "known-defect", "skipped")
-# The worst outcome decides. A known defect (strict xfail) is a requirement NOT met.
+OUTCOMES = ("passed", "failed", "known-defect", "flaky", "skipped")
+# The worst outcome decides. A known defect (strict xfail) is a requirement NOT met; a flaky test
+# (failed, then passed on a rerun - swaglabs/flaky.py) is not proof that it is met.
 STATUS_PRECEDENCE = (
     ("failed", "FAIL"),
     ("known-defect", "KNOWN DEFECT"),
+    ("flaky", "FLAKY"),
     ("passed", "PASS"),
     ("skipped", "MANUAL"),
 )
@@ -132,6 +134,7 @@ def to_markdown(rows: Iterable[Row], title: str) -> str:
         "Passed",
         "Failed",
         "Known defect",
+        "Flaky",
         "Manual",
         "Status",
     ]
@@ -146,6 +149,7 @@ def to_markdown(rows: Iterable[Row], title: str) -> str:
             o["passed"],
             o["failed"],
             o["known-defect"],
+            o["flaky"],
             o["skipped"],
             f"**{row.status}**",
         ]

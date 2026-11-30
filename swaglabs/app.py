@@ -31,7 +31,9 @@ from swaglabs.pages import (
     SliderCatalogPage,
     SpinnerCatalogPage,
 )
+from swaglabs.pages.base import BasePage
 from swaglabs.perf import Measurement, busy_time, window_activity
+from swaglabs.visual import VisualCheck, VisualDiff
 from swaglabs.waiting import eventually
 
 SESSION_COOKIE = "session-username"
@@ -82,12 +84,15 @@ class SwagLabs:
         catalogue: Catalogue,
         monitor: BrowserMonitor,
         perf: PerfRecorder,
+        *,
+        visual: VisualCheck | None = None,
     ) -> None:
         self.page = page
         self.settings = settings
         self.catalogue = catalogue
         self.monitor = monitor
         self.perf = perf
+        self.visual = visual
 
     # --- page objects (cheap: a new one per call, always bound to the current page) ---
     def login_page(self) -> LoginPage:
@@ -136,11 +141,43 @@ class SwagLabs:
 
     def new_tab(self) -> SwagLabs:
         """A second tab in the SAME browser context: same cookies, same localStorage."""
-        return SwagLabs(self.page.context.new_page(), self.settings, self.catalogue, self.monitor, self.perf)
+        return SwagLabs(
+            self.page.context.new_page(),
+            self.settings,
+            self.catalogue,
+            self.monitor,
+            self.perf,
+            visual=self.visual,
+        )
 
     def fits_screen_width(self) -> bool:
         """No sideways scrolling: the document is not wider than the viewport."""
         return bool(self.page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"))
+
+    # --- visual regression (swaglabs/visual.py) --------------------------------
+    def check_appearance(self, name: str) -> VisualDiff | None:
+        """Compare the page on screen with its approved baseline ``name``.
+
+        None with --approve-visual: the page was saved as a baseline candidate instead.
+        """
+        if self.visual is None:
+            raise RuntimeError("no visual check configured for this shop")
+        return self.visual.check(name, BasePage(self.page).appearance())
+
+    def visual_check_skip_reason(self) -> str:
+        """Why the page cannot be compared here ('' = it can)."""
+        settings = self.settings
+        if not (settings.visual_environment or settings.approve_visual):
+            return (
+                "visual baselines are made in the test-runner image: run in the container "
+                "(docker compose, CI), where SWAGLABS_VISUAL=1 - here fonts render differently"
+            )
+        if self.visual is None or not (self.visual.approve or self.visual.target_approved):
+            return (
+                f"no visual baselines approved for {settings.visual_target} yet: run the workflow with "
+                "approve_visual (or --approve-visual in the container), review and commit visual-baselines/"
+            )
+        return ""
 
     # --- sessions ------------------------------------------------------------
     def log_in_with_form(self, username: str, password: str) -> None:
