@@ -58,7 +58,7 @@ def add_options(parser: pytest.Parser) -> None:
     parser.addini("perf_budgets", "path to perf-budgets.toml", default="perf-budgets.toml")
 
 
-def _ini(config: pytest.Config, name: str) -> str:
+def _ini_value(config: pytest.Config, name: str) -> str:
     """An ini value, or '' when no installed plugin declares that ini key."""
     try:
         return str(config.getini(name) or "")
@@ -86,7 +86,7 @@ class Settings:
         base_url = (
             config.getoption("base_url", default=None)
             or environ.get(BASE_URL_ENV)
-            or _ini(config, "base_url")
+            or _ini_value(config, "base_url")
         )
         if not base_url:
             raise pytest.UsageError(f"base_url is not set (--base-url, {BASE_URL_ENV} or pyproject.toml)")

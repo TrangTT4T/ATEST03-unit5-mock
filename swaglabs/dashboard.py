@@ -133,7 +133,7 @@ def render(
     return _PAGE.format(title="Swag Labs quality", body=body)
 
 
-def _e(value: object) -> str:
+def _escape(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
@@ -141,14 +141,17 @@ def _header(latest: Mapping[str, Any], meta: Mapping[str, str]) -> str:
     repo = meta.get("repository_url", "")
     commit = latest.get("sha", "")
     commit_html = (
-        f'<a href="{_e(repo)}/commit/{_e(commit)}">{_e(commit)}</a>' if repo and commit else _e(commit)
+        f'<a href="{_escape(repo)}/commit/{_escape(commit)}">{_escape(commit)}</a>'
+        if repo and commit
+        else _escape(commit)
     )
     run_html = (
-        f' &middot; <a href="{_e(latest["run_url"])}">workflow run</a>' if latest.get("run_url") else ""
+        f' &middot; <a href="{_escape(latest["run_url"])}">workflow run</a>' if latest.get("run_url") else ""
     )
     return (
         "<header><h1>Swag Labs quality dashboard</h1>"
-        f'<p class="sub">Latest run {_e(latest.get("date", ""))} &middot; {_e(latest.get("event", ""))} '
+        f'<p class="sub">Latest run {_escape(latest.get("date", ""))} '
+        f"&middot; {_escape(latest.get('event', ''))} "
         f"&middot; commit {commit_html}{run_html} &middot; ATEST03 Unit 5 mock project</p></header>"
     )
 
@@ -166,8 +169,8 @@ def _tiles(runs: Sequence[RunReport], latest: Mapping[str, Any]) -> str:
         ("Known defects reproduced", str(len(latest.get("known_defects", []))), ""),
     ]
     cells = "".join(
-        f'<div class="tile"><div class="tile-label">{_e(label)}</div>'
-        f'<div class="tile-value{_emphasis(role, value)}">{_e(value)}</div></div>'
+        f'<div class="tile"><div class="tile-label">{_escape(label)}</div>'
+        f'<div class="tile-value{_emphasis(role, value)}">{_escape(value)}</div></div>'
         for label, value, role in tiles
     )
     return f'<section class="tiles">{cells}</section>'
@@ -180,12 +183,12 @@ def _emphasis(role: str, value: str) -> str:
 
 def _section(title: str, content: str, note: str) -> str:
     note_html = f'<p class="note">{note}</p>' if note else ""
-    return f"<section><h2>{_e(title)}</h2>{note_html}{content}</section>"
+    return f"<section><h2>{_escape(title)}</h2>{note_html}{content}</section>"
 
 
-def _pill(status: str) -> str:
+def _status_pill(status: str) -> str:
     role, icon = STATUS.get(status, ("neutral", "?"))
-    return f'<span class="pill {role}"><span aria-hidden="true">{icon}</span> {_e(status)}</span>'
+    return f'<span class="pill {role}"><span aria-hidden="true">{icon}</span> {_escape(status)}</span>'
 
 
 def _matrix(runs: Sequence[RunReport]) -> str:
@@ -195,11 +198,13 @@ def _matrix(runs: Sequence[RunReport]) -> str:
     for run in runs:
         for row in run.traceability["rows"]:
             titles.setdefault(row["id"], row["title"])
-    head = "".join(f'<th scope="col">{_e(run.label)}</th>' for run in runs)
+    head = "".join(f'<th scope="col">{_escape(run.label)}</th>' for run in runs)
     rows = []
     for req_id in sorted(titles):
-        cells = "".join(f"<td>{_pill(run.statuses.get(req_id, 'NOT RUN'))}</td>" for run in runs)
-        rows.append(f'<tr><th scope="row"><b>{_e(req_id)}</b> {_e(titles[req_id])}</th>{cells}</tr>')
+        cells = "".join(f"<td>{_status_pill(run.statuses.get(req_id, 'NOT RUN'))}</td>" for run in runs)
+        rows.append(
+            f'<tr><th scope="row"><b>{_escape(req_id)}</b> {_escape(titles[req_id])}</th>{cells}</tr>'
+        )
     return _table(f'<tr><th scope="col">Requirement</th>{head}</tr>', rows)
 
 
@@ -208,7 +213,7 @@ def _timings(runs: Sequence[RunReport], budgets: Mapping[str, float]) -> str:
     actions = sorted({action for per_run in stats.values() for action in per_run} | set(budgets))
     if not actions:
         return '<p class="note">No timings in this run.</p>'
-    head = "".join(f'<th scope="col" class="num">{_e(run.label)}</th>' for run in runs)
+    head = "".join(f'<th scope="col" class="num">{_escape(run.label)}</th>' for run in runs)
     rows = []
     for action in actions:
         budget = budgets.get(action)
@@ -225,7 +230,8 @@ def _timings(runs: Sequence[RunReport], budgets: Mapping[str, float]) -> str:
                 cells.append(f'<td class="num">{stat.p95_ms:,.0f}</td>')
         budget_cell = f"{budget:,.0f}" if budget is not None else "-"
         rows.append(
-            f'<tr><th scope="row">{_e(action)}</th><td class="num">{budget_cell}</td>{"".join(cells)}</tr>'
+            f'<tr><th scope="row">{_escape(action)}</th>'
+            f'<td class="num">{budget_cell}</td>{"".join(cells)}</tr>'
         )
     return _table(f'<tr><th scope="col">Action</th><th scope="col" class="num">Budget</th>{head}</tr>', rows)
 
@@ -242,16 +248,21 @@ def _outcome_history(history: Sequence[Mapping[str, Any]]) -> str:
     for entry in reversed(history):
         o = entry.get("outcomes", {})
         link = entry.get("run_url")
-        date = f'<a href="{_e(link)}">{_e(entry.get("date", ""))}</a>' if link else _e(entry.get("date", ""))
+        date = (
+            f'<a href="{_escape(link)}">{_escape(entry.get("date", ""))}</a>'
+            if link
+            else _escape(entry.get("date", ""))
+        )
         verdict = "FAIL" if entry.get("failing_jobs") else ("FLAKY" if entry.get("flaky_jobs") else "PASS")
         cells = "".join(f'<td class="num">{int(o.get(k, 0))}</td>' for k in OUTCOMES)
         rows.append(
-            f'<tr><th scope="row">{date}</th><td>{_e(entry.get("event", ""))}</td>'
-            f"<td><code>{_e(entry.get('sha', ''))}</code></td>{cells}<td>{_pill(verdict)}</td></tr>"
+            f'<tr><th scope="row">{date}</th><td>{_escape(entry.get("event", ""))}</td>'
+            f"<td><code>{_escape(entry.get('sha', ''))}</code></td>{cells}"
+            f"<td>{_status_pill(verdict)}</td></tr>"
         )
     head = (
         '<tr><th scope="col">Run</th><th scope="col">Event</th><th scope="col">Commit</th>'
-        + "".join(f'<th scope="col" class="num">{_e(OUTCOME_NAMES[k])}</th>' for k in OUTCOMES)
+        + "".join(f'<th scope="col" class="num">{_escape(OUTCOME_NAMES[k])}</th>' for k in OUTCOMES)
         + '<th scope="col">Verdict</th></tr>'
     )
     return chart + _table(head, rows)
@@ -278,12 +289,13 @@ def _stacked_bars(history: Sequence[Mapping[str, Any]]) -> str:
             radius = 4 if n == len(stacked) - 1 else 0
             shape = _bar_path(x, y - h + gap, bar, h - gap, radius)
             parts.append(
-                f'<path class="fill-{OUTCOME_ROLE[outcome]}" d="{shape}"><title>{_e(tip)}</title></path>'
+                f'<path class="fill-{OUTCOME_ROLE[outcome]}" d="{shape}"><title>{_escape(tip)}</title></path>'
             )
             y -= h
     parts += _x_labels(history, left, slot, top + plot_h)
     legend = "".join(
-        f'<span class="key"><span class="swatch fill-{OUTCOME_ROLE[k]}"></span>{_e(OUTCOME_NAMES[k])}</span>'
+        f'<span class="key"><span class="swatch fill-{OUTCOME_ROLE[k]}"></span>'
+        f"{_escape(OUTCOME_NAMES[k])}</span>"
         for k in OUTCOMES
     )
     svg = (
@@ -297,7 +309,7 @@ def _timing_trends(history: Sequence[Mapping[str, Any]], budgets: Mapping[str, f
     """Small multiples, one per action: p95 over the runs, the budget as a dashed line."""
     actions = sorted({a for entry in history for a in entry.get("timings", {})})
     if not actions:
-        return f'<p class="note">No timings of {_e(TREND_LABEL)} yet.</p>'
+        return f'<p class="note">No timings of {_escape(TREND_LABEL)} yet.</p>'
     charts = "".join(_sparkline(action, history, budgets.get(action)) for action in actions)
     return f'<div class="multiples">{charts}</div>'
 
@@ -311,23 +323,25 @@ def _sparkline(action: str, history: Sequence[Mapping[str, Any]], budget: float 
     peak = _nice_max(max([v for _, v in points] + ([budget] if budget else []), default=1.0))
     step = plot_w / max(len(history) - 1, 1)
 
-    def xy(i: int, value: float) -> tuple[float, float]:
+    def to_point(i: int, value: float) -> tuple[float, float]:
         return left + i * step, top + plot_h - plot_h * value / peak
 
     parts = _y_axis(left, top, plot_w, plot_h, peak, ticks=2)
     if budget:
-        _, by = xy(0, budget)
+        _, by = to_point(0, budget)
         parts.append(f'<line class="budget" x1="{left}" x2="{left + plot_w}" y1="{by:.1f}" y2="{by:.1f}"/>')
         parts.append(f'<text class="axis" x="{left + plot_w + 4}" y="{by + 4:.1f}">budget</text>')
-    coords = [xy(i, v) for i, v in points]
+    coords = [to_point(i, v) for i, v in points]
     if len(coords) > 1:
         path = " ".join(f"{'M' if n == 0 else 'L'}{x:.1f},{y:.1f}" for n, (x, y) in enumerate(coords))
         parts.append(f'<path class="line" d="{path}"/>')
     for (i, value), (x, y) in zip(points, coords, strict=True):
         tip = f"{history[i].get('date', '')}: {value:,.0f} ms"
-        parts.append(f'<circle class="dot" cx="{x:.1f}" cy="{y:.1f}" r="4"><title>{_e(tip)}</title></circle>')
         parts.append(
-            f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="10"><title>{_e(tip)}</title></circle>'
+            f'<circle class="dot" cx="{x:.1f}" cy="{y:.1f}" r="4"><title>{_escape(tip)}</title></circle>'
+        )
+        parts.append(
+            f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="10"><title>{_escape(tip)}</title></circle>'
         )
     if points:
         (_, last), (lx, ly) = points[-1], coords[-1]
@@ -335,8 +349,8 @@ def _sparkline(action: str, history: Sequence[Mapping[str, Any]], budget: float 
     over = budget is not None and points and points[-1][1] > budget
     flag = ' <span class="pill critical"><span aria-hidden="true">✗</span> over budget</span>' if over else ""
     return (
-        f'<figure class="small"><figcaption>{_e(action)}{flag}</figcaption>'
-        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{_e(action)}: p95 per run in ms">'
+        f'<figure class="small"><figcaption>{_escape(action)}{flag}</figcaption>'
+        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="{_escape(action)}: p95 per run in ms">'
         f"{''.join(parts)}</svg></figure>"
     )
 
@@ -360,7 +374,7 @@ def _x_labels(history: Sequence[Mapping[str, Any]], left: float, slot: float, y:
     picks = {0, len(history) - 1}
     return [
         f'<text class="axis" x="{left + i * slot + slot / 2:.1f}" y="{y + 18:.1f}" text-anchor="middle">'
-        f"{_e(str(history[i].get('date', ''))[:10])}</text>"
+        f"{_escape(str(history[i].get('date', ''))[:10])}</text>"
         for i in sorted(picks)
     ]
 

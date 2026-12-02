@@ -99,7 +99,7 @@ class TestCatalogue:
 
 class TestCartAndOrder:
     def test_cart_totals_and_duplicates(self) -> None:
-        cart = Cart.of(
+        cart = Cart.from_lines(
             [
                 CartLine("A", 1, Money("29.99")),
                 CartLine("B", 2, Money("9.99")),

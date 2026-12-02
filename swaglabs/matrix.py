@@ -52,7 +52,7 @@ def merge(runs: Sequence[dict[str, Any]]) -> str:
     for req_id in sorted(titles):
         cells = [SYMBOL.get(statuses[req_id].get(label, "NOT RUN"), "?") for label in labels]
         lines.append(f"| {req_id} {titles[req_id]} | " + " | ".join(cells) + " |")
-    failing = [label for label, run in zip(labels, runs, strict=True) if _has(run, "FAIL")]
+    failing = [label for label, run in zip(labels, runs, strict=True) if _has_status(run, "FAIL")]
     flaky = [label for label, run in zip(labels, runs, strict=True) if run.get("flaky")]
     idle = [label for label, run in zip(labels, runs, strict=True) if not ran_anything(run)]
     defects = sorted({d for run in runs for d in run.get("known_defects", [])})
@@ -66,7 +66,7 @@ def merge(runs: Sequence[dict[str, Any]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _has(run: dict[str, Any], status: str) -> bool:
+def _has_status(run: dict[str, Any], status: str) -> bool:
     return any(row["status"] == status for row in run["rows"])
 
 
@@ -83,7 +83,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(merge(runs), end="")
     # Exit 1 when any run has an unexpected failure, or tested nothing at all (every scenario
     # skipped, e.g. missing accounts), so a pipeline can gate on the merged view.
-    return 1 if any(_has(run, "FAIL") or not ran_anything(run) for run in runs) else 0
+    return 1 if any(_has_status(run, "FAIL") or not ran_anything(run) for run in runs) else 0
 
 
 if __name__ == "__main__":

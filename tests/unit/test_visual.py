@@ -51,7 +51,7 @@ def test_a_different_page_size_fails() -> None:
 
 def test_approving_saves_a_candidate_and_compares_nothing(tmp_path: Path) -> None:
     check = VisualCheck(tmp_path, tmp_path / "reports", "chromium", approve=True)
-    assert check.check("login", png()) is None
+    assert check.compare_with_baseline("login", png()) is None
     assert (tmp_path / "reports" / BASELINES / "chromium" / "login.png").read_bytes() == png()
     assert not (tmp_path / BASELINES).exists()  # the repository's baselines are never touched
 
@@ -61,7 +61,7 @@ def test_a_mismatch_leaves_actual_baseline_and_diff_as_evidence(tmp_path: Path) 
     check.baseline("cart").parent.mkdir(parents=True)
     check.baseline("cart").write_bytes(png())
     assert check.target_approved
-    diff = check.check("cart", png(draw=True))
+    diff = check.compare_with_baseline("cart", png(draw=True))
     assert diff is not None
     assert not diff.matches
     evidence = tmp_path / "reports" / "visual" / "webkit"
@@ -76,5 +76,5 @@ def test_a_missing_baseline_is_a_set_up_gap_not_a_defect(tmp_path: Path) -> None
     check = VisualCheck(tmp_path, tmp_path / "reports", "firefox")
     assert not check.target_approved
     with pytest.raises(MissingBaselineError, match="--approve-visual") as error:
-        check.check("login", png())
+        check.compare_with_baseline("login", png())
     assert not isinstance(error.value, AssertionError)  # a strict xfail must never swallow it

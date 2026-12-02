@@ -23,7 +23,7 @@ class CartPage(BasePage):
     def read(self) -> Cart:
         selectors = {"name": self._line_name, "quantity": self._line_quantity, "price": self._line_price}
         rows = self.list.locator(self._line).evaluate_all(self._read_lines_js, selectors)
-        return Cart.of(CartLine(r["name"], int(r["quantity"]), Money.parse(r["price"])) for r in rows)
+        return Cart.from_lines(CartLine(r["name"], int(r["quantity"]), Money.parse(r["price"])) for r in rows)
 
     def expect_names(self, names: list[str]) -> None:
         expect(self.list.locator(self._line_name)).to_have_text(names)

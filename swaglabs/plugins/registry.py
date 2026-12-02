@@ -24,17 +24,17 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     add_options(parser)
 
 
-def _path(config: pytest.Config, ini: str) -> Path:
+def _ini_path(config: pytest.Config, ini: str) -> Path:
     return Path(config.rootpath, str(config.getini(ini)))
 
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
-    registry = load_registry(_path(config, "requirements_registry"))
-    register = load_register(_path(config, "findings_register"), registry)
+    registry = load_registry(_ini_path(config, "requirements_registry"))
+    register = load_register(_ini_path(config, "findings_register"), registry)
     config.stash[REGISTRY_KEY] = registry
     config.stash[FINDINGS_KEY] = register
-    config.stash[SCENARIOS_KEY] = declared_scenarios(_path(config, "bdd_features_base_dir"))
+    config.stash[SCENARIOS_KEY] = declared_scenarios(_ini_path(config, "bdd_features_base_dir"))
     # Tags become markers; with --strict-markers every one must be registered.
     for req in registry.values():
         config.addinivalue_line("markers", f"{req.id}: {req.title} (risk {req.risk})")

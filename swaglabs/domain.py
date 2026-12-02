@@ -178,7 +178,7 @@ class Cart:
     lines: tuple[CartLine, ...]
 
     @classmethod
-    def of(cls, lines: Iterable[CartLine]) -> Self:
+    def from_lines(cls, lines: Iterable[CartLine]) -> Self:
         return cls(tuple(lines))
 
     def names(self) -> list[str]:

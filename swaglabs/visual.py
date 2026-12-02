@@ -108,7 +108,7 @@ class VisualCheck:
     def baseline(self, name: str) -> Path:
         return self.root / BASELINES / self.target / f"{name}.png"
 
-    def check(self, name: str, actual_png: bytes) -> VisualDiff | None:
+    def compare_with_baseline(self, name: str, actual_png: bytes) -> VisualDiff | None:
         """None when approving; otherwise the comparison (the caller asserts ``matches``)."""
         if self.approve:
             candidate = self.reports / BASELINES / self.target / f"{name}.png"

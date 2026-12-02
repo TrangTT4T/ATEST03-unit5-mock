@@ -162,7 +162,7 @@ class SwagLabs:
         """
         if self.visual is None:
             raise RuntimeError("no visual check configured for this shop")
-        return self.visual.check(name, BasePage(self.page).appearance())
+        return self.visual.compare_with_baseline(name, BasePage(self.page).appearance())
 
     def visual_check_skip_reason(self) -> str:
         """Why the page cannot be compared here ('' = it can)."""
